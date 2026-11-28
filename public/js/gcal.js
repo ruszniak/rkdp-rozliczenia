@@ -72,12 +72,15 @@ export function gcalCard() {
     const reconnect = !st.can_book ? h('div', { class: 'gc-err', style: { background: '#EEF4FF', color: '#1E3A8A' } },
       h('b', {}, 'Połącz ponownie, aby umawiać spotkania. '), 'Aplikacja potrzebuje dodatkowej zgody: dodawania spotkań do Twojego kalendarza i sprawdzania, kiedy jesteś zajęty. ',
       h('button', { class: 'btn btn-primary btn-sm', style: { marginTop: '8px' }, onclick: async (e) => { e.target.disabled = true; try { const r = await call('connect', { email: state.me.email }); location.href = r.url; } catch (er) { e.target.disabled = false; fail(er); } } }, 'Połącz ponownie z Google'))
+      : !st.can_tasks ? h('div', { class: 'gc-err', style: { background: '#EEF4FF', color: '#1E3A8A' } },
+        h('b', {}, 'Zadania z Gmaila w aplikacji. '), 'Połącz ponownie, aby zadania dodane na liście „Moje zadania” w Gmailu (albo w Kalendarzu Google) same trafiały do Twoich Zadań w rdp.app, a zrobione odhaczały się w obu miejscach. ',
+        h('button', { class: 'btn btn-primary btn-sm', style: { marginTop: '8px' }, onclick: async (e) => { e.target.disabled = true; try { const r = await call('connect', { email: state.me.email }); location.href = r.url; } catch (er) { e.target.disabled = false; fail(er); } } }, 'Połącz ponownie z Google'))
       : !st.can_summary ? h('div', { class: 'gc-err', style: { background: '#EEF4FF', color: '#1E3A8A' } },
         h('b', {}, 'Podsumowania spotkań z Google Meet. '), 'Połącz ponownie, aby rdp.app sama pobierała notatki Gemini po spotkaniach online (dostęp tylko do plików utworzonych przez Google Meet). ',
         h('button', { class: 'btn btn-primary btn-sm', style: { marginTop: '8px' }, onclick: async (e) => { e.target.disabled = true; try { const r = await call('connect', { email: state.me.email }); location.href = r.url; } catch (er) { e.target.disabled = false; fail(er); } } }, 'Połącz ponownie z Google')) : null;
     const syncBtn = h('button', { class: 'btn btn-outline btn-sm', onclick: async () => {
       syncBtn.disabled = true;
-      try { const r = await call('sync'); toast(`Kalendarz zaktualizowany (${r.total} pozycji${r.added || r.changed || r.removed ? `: +${r.added} / zmienione ${r.changed} / usunięte ${r.removed}` : ''})`); draw(true); }
+      try { const r = await call('sync'); toast(`Kalendarz zaktualizowany (${r.total} pozycji${r.added || r.changed || r.removed ? `: +${r.added} / zmienione ${r.changed} / usunięte ${r.removed}` : ''})${r.tasks?.imported ? ` · z Gmaila dodano zadań: ${r.tasks.imported}` : ''}${r.tasks?.tasks_error ? ' · zadania Google: ' + r.tasks.tasks_error : ''}`); draw(true); }
       catch (e) { fail(e); syncBtn.disabled = false; }
     } }, 'Synchronizuj teraz');
     const offBtn = h('button', { class: 'btn btn-ghost btn-sm', onclick: async () => {

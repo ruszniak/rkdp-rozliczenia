@@ -23,8 +23,10 @@ let APP_URL = 'https://rozliczenia.rkdp.pl';
 async function loadAppUrl() { try { const { data } = await admin.from('app_settings').select('value').eq('key', 'app_url').maybeSingle(); if (data?.value) APP_URL = data.value.replace(/\/$/, ''); } catch { /* */ } }
 const API = 'https://www.googleapis.com/calendar/v3';
 // calendar.events – zapis spotkań w kalendarzu doradcy; freebusy – zajętość do wolnych terminów; calendarlist – wybór kalendarzy; drive.meet.readonly – notatki Gemini z Meet (tylko pliki utworzone przez Meet)
-const SCOPES = 'openid email https://www.googleapis.com/auth/calendar.app.created https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.freebusy https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/drive.meet.readonly';
+// tasks – lista „Moje zadania” z Gmaila/Kalendarza: nowe zadania trafiają do Zadań w aplikacji, wykonanie oznacza się w obie strony
+const SCOPES = 'openid email https://www.googleapis.com/auth/tasks https://www.googleapis.com/auth/calendar.app.created https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.freebusy https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/drive.meet.readonly';
 const canBook = (sc: string | null) => /calendar\.events(\s|$)/.test(sc || '');
+const canTasks = (sc: string | null) => /auth\/tasks(\s|$)/.test(sc || '');
 const CAL_NAME = 'RKDP – terminy i zadania';
 const TZ = 'Europe/Warsaw';
 
@@ -119,7 +121,10 @@ async function wanted(memberId: string): Promise<Want[]> {
   const { data: zl } = await admin.from('zlecenia')
     .select('id,no,title,body,due_date,status,priority,assignee_id,helpers,created_by,client_id,clients(name)')
     .in('status', ['nowe', 'w_toku', 'pytanie', 'zgloszone']).or(`assignee_id.eq.${memberId},helpers.cs.{${memberId}},created_by.eq.${memberId}`).limit(500);
+  const { data: gt } = await admin.from('zlecenia_gtasks').select('zlecenie_id').eq('member_id', memberId);
+  const fromGoogle = new Set((gt || []).map((x: any) => x.zlecenie_id)); // te są już w Google Tasks – bez dublowania w kalendarzu
   for (const z of zl || []) {
+    if (fromGoogle.has(z.id)) continue;
     const mine = z.assignee_id === memberId || (z.helpers || []).includes(memberId);
     const client = (z as any).clients?.name ? ` – ${(z as any).clients.name}` : '';
     const link = `${APP_URL}/#/pulpit?zl=${z.id}`;
@@ -148,11 +153,66 @@ async function wanted(memberId: string): Promise<Want[]> {
 }
 
 // ---------- synchronizacja jednej osoby ----------
+// ---------- Google Tasks („Moje zadania”) ↔ Zadania w aplikacji ----------
+const TASKS = 'https://tasks.googleapis.com/tasks/v1';
+async function tapi(token: string, method: string, path: string, body?: unknown) {
+  const r = await fetch(TASKS + path, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(10000) });
+  if (r.status === 204) return { ok: true, status: 204, data: null as any };
+  const data = await r.json().catch(() => null);
+  return { ok: r.ok, status: r.status, data };
+}
+async function syncTasks(memberId: string, token: string, scopes: string | null) {
+  if (!canTasks(scopes)) return { tasks: 'brak zgody' };
+  const L = '@default';
+  const g = await tapi(token, 'GET', `/lists/${L}/tasks?showCompleted=true&showHidden=true&maxResults=100`);
+  if (!g.ok) return { tasks_error: g.data?.error?.message || g.status };
+  const items: any[] = g.data?.items || [];
+  const { data: links } = await admin.from('zlecenia_gtasks').select('zlecenie_id,gtask_id,g_done').eq('member_id', memberId);
+  const byG = new Map((links || []).map((x: any) => [x.gtask_id, x]));
+  let imported = 0, doneIn = 0, doneOut = 0;
+  // 1) nowe zadania z Google → aplikacja; wykonane w Google → zamknięte w aplikacji
+  for (const t of items) {
+    const title = String(t.title || '').trim();
+    const ln = byG.get(t.id);
+    if (!ln) {
+      if (t.status !== 'needsAction' || !title || t.deleted) continue;
+      const mails = (t.links || []).filter((x: any) => x.link).map((x: any) => `${x.type === 'email' ? 'E-mail' : 'Link'}: ${x.description ? x.description + ' – ' : ''}${x.link}`);
+      const body = [String(t.notes || '').trim(), ...mails, 'Dodane z listy zadań Google (Gmail).'].filter(Boolean).join('\n\n');
+      const { data: z, error } = await admin.from('zlecenia').insert({ title: title.slice(0, 300), body, due_date: t.due ? String(t.due).slice(0, 10) : null, assignee_id: memberId, created_by: memberId, status: 'nowe' }).select('id').single();
+      if (error) { console.error(error); continue; }
+      await admin.from('zlecenia_gtasks').insert({ zlecenie_id: z.id, member_id: memberId, gtask_id: t.id, list_id: L });
+      imported++;
+    } else if (t.status === 'completed' && !ln.g_done) {
+      const { data: z } = await admin.from('zlecenia').select('status').eq('id', ln.zlecenie_id).maybeSingle();
+      if (z && ['nowe', 'w_toku', 'pytanie', 'zgloszone'].includes(z.status)) {
+        await admin.from('zlecenia').update({ status: 'zaakceptowane', accepted_at: new Date().toISOString() }).eq('id', ln.zlecenie_id);
+        await admin.from('zlecenia_wpisy').insert({ zlecenie_id: ln.zlecenie_id, author_id: memberId, kind: 'status', body: 'Oznaczone jako wykonane na liście zadań Google.' });
+        doneIn++;
+      }
+      await admin.from('zlecenia_gtasks').update({ g_done: true }).eq('zlecenie_id', ln.zlecenie_id);
+    }
+  }
+  // 2) zrobione / zamknięte w aplikacji → odhaczone w Google
+  const open = (links || []).filter((x: any) => !x.g_done);
+  if (open.length) {
+    const { data: zs } = await admin.from('zlecenia').select('id,status').in('id', open.map((x: any) => x.zlecenie_id));
+    for (const z of zs || []) {
+      if (!['zgloszone', 'zaakceptowane', 'anulowane'].includes(z.status)) continue;
+      const ln = open.find((x: any) => x.zlecenie_id === z.id);
+      const r = await tapi(token, 'PATCH', `/lists/${L}/tasks/${encodeURIComponent(ln.gtask_id)}`, { status: 'completed' });
+      if (r.ok || r.status === 404 || r.status === 410) { await admin.from('zlecenia_gtasks').update({ g_done: true }).eq('zlecenie_id', z.id); doneOut++; }
+    }
+  }
+  return { imported, doneIn, doneOut };
+}
+
 async function syncMember(memberId: string) {
   const { data: link } = await admin.from('gcal_links').select('*').eq('member_id', memberId).maybeSingle();
   if (!link) return { skipped: true };
   try {
     const token = await accessToken(memberId);
+    let tasks: unknown = null;
+    try { tasks = await syncTasks(memberId, token, link.scopes); } catch (e) { tasks = { tasks_error: String((e as Error).message || e) }; }
     const cal = await ensureCalendar(memberId, token, link.calendar_id);
     const want = await wanted(memberId);
     const { data: have } = await admin.from('gcal_items').select('src,event_id,hash').eq('member_id', memberId);
@@ -186,7 +246,7 @@ async function syncMember(memberId: string) {
       removed++;
     }
     await admin.from('gcal_links').update({ last_sync_at: new Date().toISOString(), last_error: null }).eq('member_id', memberId);
-    return { added, changed, removed, total: want.length, more: ops >= MAX };
+    return { added, changed, removed, total: want.length, more: ops >= MAX, tasks };
   } catch (e) {
     const msg = String((e as Error)?.message || e);
     await admin.from('gcal_links').update({ last_error: msg.slice(0, 300) }).eq('member_id', memberId);
@@ -279,7 +339,7 @@ Deno.serve(async (req: Request) => {
       const owners = (sh || []).map((x: any) => x.owner_id);
       const { data: ol } = owners.length ? await admin.from('gcal_links').select('member_id').in('member_id', owners) : { data: [] };
       const { data: on } = owners.length ? await admin.from('team_members').select('id,full_name').in('id', (ol || []).map((x: any) => x.member_id)) : { data: [] };
-      return json({ configured, connected: !!link, ...rest, can_book: !!link && canBook(scopes), can_summary: !!link && /drive\.meet\.readonly/.test(scopes || ''), calendar_name: CAL_NAME, shared: (on || []).map((x: any) => ({ id: x.id, name: x.full_name })) });
+      return json({ configured, connected: !!link, ...rest, can_book: !!link && canBook(scopes), can_summary: !!link && /drive\.meet\.readonly/.test(scopes || ''), can_tasks: !!link && canTasks(scopes), calendar_name: CAL_NAME, shared: (on || []).map((x: any) => ({ id: x.id, name: x.full_name })) });
     }
     if (!configured) return json({ configured: false, error: 'Połączenie z Google nie jest jeszcze skonfigurowane (brak danych klienta OAuth w ustawieniach serwera).' }, 400);
     if (action === 'connect') {
