@@ -205,7 +205,12 @@
       if (priceOf(st.type) > 0 && !form.terms) return render(card(2, step2('Zaakceptuj regulamin konsultacji.')));
       btn.disabled = true; btn.textContent = 'Rezerwuję…';
       api('book', { type_id: st.type.id, advisor: st.adv, only: ONLY || undefined, address: st.type.ask_address ? form.address : undefined, start: st.slot.start, name: form.name, email: form.email, phone: form.phone, nip: form.nip, topic: form.topic, consent: true, platnosc: PAYMODE, terms: priceOf(st.type) > 0 && form.terms, hp: hp.value, ms: Date.now() - openedAt, channel: CHANNEL })
-        .then(function (r) { if (r.meeting) r.meeting._terms = form.terms; render(card(3, done(r.meeting, r.mailed))); toTop(); })
+        .then(function (r) {
+          if (r.meeting) r.meeting._terms = form.terms;
+          // sygnał dla strony osadzającej (pomiar konwersji Google Ads na rkdp.pl / m2tax.pl) – bez danych osobowych
+          if (inFrame) window.parent.postMessage({ type: 'rkdp-umow-booked', rodzaj: st.type.name, kwota: priceOf(st.type) || 0 }, '*');
+          render(card(3, done(r.meeting, r.mailed))); toTop();
+        })
         .catch(function (e) {
           if (/zajęt/i.test(e.message)) { st.slot = null; loadSlots(); setTimeout(function () { alertBox(e.message); }, 50); return; }
           render(card(2, step2(e.message)));
