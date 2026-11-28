@@ -152,7 +152,7 @@ function qrow(z, { onOpen, reload, meta }) {
   else if (mine && z.status === 'nowe') b('Zaczynam', () => quickAct(z, 'start', 'Zaczęte – powodzenia', reload));
   else if (mine && z.status === 'w_toku') b('Zrobione', () => quickAct(z, 'zglos', 'Zgłoszono wykonanie – zlecający dostał powiadomienie', reload), 'ok');
   const st = stepsOf(z), done = st.filter(s => s.done).length;
-  const metaTxt = meta(z) + (st.length ? ` · kroki ${done}/${st.length}` : '');
+  const metaTxt = (z.private ? 'prywatne (z Gmaila) · ' : '') + meta(z) + (st.length ? ` · kroki ${done}/${st.length}` : '');
   const el = h('div', { class: 'tq-row' + (late(z) ? ' is-late' : '') + (unread.get(z.id) ? ' is-new' : ''), role: 'button', tabindex: '0', onclick: () => onOpen(z), onkeydown: e => { if (e.key === 'Enter') onOpen(z); } },
     h('span', { class: 'tq-av avatar', title: 'Zajmuje się: ' + p.full_name }, ava(p)),
     h('div', { class: 'tq-main' },
