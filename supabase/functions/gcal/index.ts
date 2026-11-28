@@ -170,7 +170,7 @@ async function syncTasks(memberId: string, token: string, scopes: string | null)
   const { data: links } = await admin.from('zlecenia_gtasks').select('zlecenie_id,gtask_id,g_done').eq('member_id', memberId);
   const byG = new Map((links || []).map((x: any) => [x.gtask_id, x]));
   let imported = 0, doneIn = 0, doneOut = 0;
-  // 1) nowe zadania z Google → aplikacja; wykonane w Google → zamknięte w aplikacji
+  // 1) nowe zadania z Google → aplikacja (jako prywatne – widzi je tylko właściciel); wykonane w Google → zamknięte w aplikacji
   for (const t of items) {
     const title = String(t.title || '').trim();
     const ln = byG.get(t.id);
@@ -178,7 +178,7 @@ async function syncTasks(memberId: string, token: string, scopes: string | null)
       if (t.status !== 'needsAction' || !title || t.deleted) continue;
       const mails = (t.links || []).filter((x: any) => x.link).map((x: any) => `${x.type === 'email' ? 'E-mail' : 'Link'}: ${x.description ? x.description + ' – ' : ''}${x.link}`);
       const body = [String(t.notes || '').trim(), ...mails, 'Dodane z listy zadań Google (Gmail).'].filter(Boolean).join('\n\n');
-      const { data: z, error } = await admin.from('zlecenia').insert({ title: title.slice(0, 300), body, due_date: t.due ? String(t.due).slice(0, 10) : null, assignee_id: memberId, created_by: memberId, status: 'nowe' }).select('id').single();
+      const { data: z, error } = await admin.from('zlecenia').insert({ title: title.slice(0, 300), body, due_date: t.due ? String(t.due).slice(0, 10) : null, assignee_id: memberId, created_by: memberId, status: 'nowe', private: true }).select('id').single();
       if (error) { console.error(error); continue; }
       await admin.from('zlecenia_gtasks').insert({ zlecenie_id: z.id, member_id: memberId, gtask_id: t.id, list_id: L });
       imported++;
