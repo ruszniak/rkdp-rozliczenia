@@ -96,6 +96,7 @@ export const RODO = [
 // historia zmian – od pierwszej wersji (najnowsze na górze)
 const NEWS = [
   ['2.8', '23 listopada 2026', [
+    'Lista obecności do akceptacji: na swojej liście „Wyślij do akceptacji”; przełożony dostaje powiadomienie i klika „Akceptuj” albo „Do poprawy” (z uwagą) – na liście albo w widoku „Zespół” (kolumna „Akceptacja”). Zaakceptowany miesiąc jest zamknięty dla pracownika.',
     'Zadania z Gmaila: zadanie dodane na liście „Moje zadania” w Gmailu albo Kalendarzu Google samo trafia do Twoich Zadań w rdp.app jako prywatne – widzisz je tylko Ty, nikt inny w zespole (z notatką i linkiem do maila, z terminem); odhaczone w Google zamyka się w aplikacji, a zrobione w aplikacji odhacza się w Google. Wymaga jednorazowego „Połącz ponownie z Google” w Moim profilu.',
     'Ekran logowania na komputerze: w lewej części filmy z Wrocławia ze strony rkdp.pl (Odra, Ostrów Tumski, katedra) z płynnym przejściem; na telefonie bez zmian, przy ograniczonych animacjach – samo zdjęcie.',
     'Informacja do klientów: uporządkowany nagłówek „Odbiorcy” (przyciski w jednym pasku), filtry w stylu reszty aplikacji, wyszukiwarka klientów na całą szerokość.',

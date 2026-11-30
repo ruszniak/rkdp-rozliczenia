@@ -288,6 +288,26 @@ async function onUrlop(b: any) {
   return notify(to, 'zgloszenia', { title: ev === 'wycofany' ? 'Wniosek urlopowy wycofany' : 'Nowy wniosek urlopowy', body: `${m?.full_name || 'Pracownik'} · ${what}`, url: '/#/obecnosc/urlopy', tag: `ur-${r.id}` });
 }
 
+// lista obecności: wysłana do akceptacji → akceptujący; decyzja → pracownik
+async function onObecnosc(b: any) {
+  const member = String(b.member || ''), month = String(b.month || '').slice(0, 7);
+  const { data: m } = await db.from('team_members').select('id, full_name, email').eq('id', member).maybeSingle();
+  if (!m) return 0;
+  const [y, mm] = month.split('-');
+  const MN = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
+  const label = `${MN[(+mm || 1) - 1]} ${y}`;
+  const url = `/#/obecnosc?osoba=${m.id}&m=${month}`;
+  const ev = String(b.ev || '');
+  if (ev === 'zaakceptowana' || ev === 'do_poprawy') {
+    const { data: r } = await db.from('attendance_months').select('note').eq('member_id', member).eq('month', `${month}-01`).maybeSingle();
+    return notify([member].filter(x => x !== b.actor), 'zgloszenia', { title: ev === 'zaakceptowana' ? `Lista obecności zaakceptowana – ${label}` : `Lista obecności do poprawy – ${label}`, body: r?.note ? short(r.note, 120) : (ev === 'zaakceptowana' ? 'Dziękujemy.' : 'Sprawdź i wyślij ponownie.'), url: `/#/obecnosc?m=${month}`, tag: `ob-${member}-${month}` });
+  }
+  const { data: tm } = await db.from('team_members').select('id, role, active, attendance_scope').eq('active', true);
+  const mail = String(m.email || '').toLowerCase();
+  const to = (tm || []).filter(x => x.id !== member && (x.role === 'admin' || (x.attendance_scope && mail.endsWith('@' + String(x.attendance_scope).trim().toLowerCase())))).map(x => x.id);
+  return to.length ? notify(to, 'zgloszenia', { title: 'Lista obecności do akceptacji', body: `${m.full_name} · ${label}`, url, tag: `ob-${member}-${month}` }) : 0;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'Metoda niedozwolona' }, 405);
@@ -310,6 +330,7 @@ Deno.serve(async (req) => {
       if (body.event === 'flush') return json({ sent: await flush() });
       if (body.event === 'urlop') return json({ sent: await onUrlop(body) });
       if (body.event === 'ogloszenie') return json({ sent: await onOgloszenie(body) });
+      if (body.event === 'obecnosc') return json({ sent: await onObecnosc(body) });
       return json({ error: 'Nieznane zdarzenie' }, 400);
     }
     // zalogowany użytkownik: tylko powiadomienie testowe na własne urządzenia

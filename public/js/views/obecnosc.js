@@ -88,6 +88,48 @@ export function visibleMembers() {
 }
 export const canSeeTeam = () => visibleMembers().length > 1;
 const canEdit = memberId => memberId === state.me.id || isAdmin();
+// akceptacja miesięcznej listy: przełożony = administrator albo osoba, która widzi listy innych (attendance_scope)
+const canDecide = memberId => isAdmin() || (memberId !== state.me.id && visibleMembers().some(x => x.id === memberId));
+async function loadMonthStatus(memberIds, m) {
+  const { data } = await sb.from('attendance_months').select('*').in('member_id', memberIds).eq('month', m + '-01');
+  return new Map((data || []).map(r => [r.member_id, r]));
+}
+const fmtDT = iso => iso ? new Date(iso).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+async function decideMonth(memberId, m, approve, done) {
+  let note = null;
+  if (!approve) { note = prompt('Co poprawić? (pracownik zobaczy tę uwagę)', ''); if (note === null) return; }
+  const { error } = await sb.rpc('attendance_month_decide', { p_member: memberId, p_month: m + '-01', p_approve: approve, p_note: note });
+  if (error) return fail(error);
+  toast(approve ? 'Lista zaakceptowana – pracownik dostał powiadomienie' : 'Zwrócono do poprawy – pracownik dostał powiadomienie');
+  done();
+}
+// pasek akceptacji pod nagłówkiem listy (stan miesiąca + przyciski)
+function approvalBar(member, m, st, summary, done) {
+  const mine = member.id === state.me.id, boss = canDecide(member.id);
+  const send = async () => {
+    if (summary.missing > 0 && !confirm(`W tym miesiącu ${summary.missing} dni roboczych nie ma wpisu. Wysłać mimo to?`)) return;
+    const { error } = await sb.rpc('attendance_month_send', { p_month: m + '-01' });
+    if (error) return fail(error);
+    toast('Wysłano do akceptacji – przełożony dostał powiadomienie'); done();
+  };
+  const btn = (label, fn, cls = 'btn-outline') => h('button', { class: `btn ${cls} btn-sm`, onclick: fn }, label);
+  let text, acts = [], cls = '';
+  if (!st) {
+    text = mine ? 'Lista za ten miesiąc nie została jeszcze wysłana do akceptacji.' : 'Pracownik nie wysłał jeszcze listy do akceptacji.';
+    if (mine) acts.push(btn('Wyślij do akceptacji', send, 'btn-primary'));
+  } else if (st.status === 'wyslana') {
+    text = `Wysłana do akceptacji ${fmtDT(st.sent_at)}.`; cls = 'wait';
+    if (boss) acts.push(btn('Akceptuj', () => decideMonth(member.id, m, true, done), 'btn-primary'), btn('Do poprawy', () => decideMonth(member.id, m, false, done)));
+    else if (mine) acts.push(btn('Wyślij ponownie', send));
+  } else if (st.status === 'do_poprawy') {
+    text = `Zwrócona do poprawy${st.decided_by ? ' przez ' + (memberById(st.decided_by)?.full_name || '') : ''} (${fmtDT(st.decided_at)})${st.note ? ': „' + st.note + '”' : '.'}`; cls = 'bad';
+    if (mine) acts.push(btn('Wyślij ponownie', send, 'btn-primary'));
+  } else {
+    text = `Zaakceptowana${st.decided_by ? ' przez ' + (memberById(st.decided_by)?.full_name || '') : ''} ${fmtDT(st.decided_at)}.${mine && !boss ? ' Zmiany w tym miesiącu uzgodnij z przełożonym.' : ''}`; cls = 'ok';
+    if (boss) acts.push(btn('Cofnij akceptację', () => decideMonth(member.id, m, false, done)));
+  }
+  return h('div', { class: 'ob-appr ' + cls }, h('span', {}, text), acts.length ? h('div', { class: 'ob-appr-acts' }, ...acts) : null);
+}
 
 async function loadMonth(memberIds, m) {
   const from = m + '-01', to = shiftMonth(m, 1) + '-01';
@@ -259,8 +301,9 @@ export async function renderObecnosc(main, sub, params) {
     return;
   }
   let m = /^\d{4}-\d{2}$/.test(params.get('m') || '') ? params.get('m') : curMonth();
-  const editable = canEdit(member.id);
   const rows = await loadMonth([member.id], m);
+  const mst = (await loadMonthStatus([member.id], m).catch(() => new Map())).get(member.id) || null;
+  const editable = canEdit(member.id) && !(mst?.status === 'zaakceptowana' && !canDecide(member.id));
   const ct = await loadClientTime(member.id, m).catch(() => new Map());
   const ctTotal = [...ct.values()].flat().reduce((n, x) => n + x.min, 0);
   const by = new Map(rows.map(r => [r.day, r]));
@@ -356,6 +399,7 @@ export async function renderObecnosc(main, sub, params) {
         h('button', { class: 'icon-btn', 'aria-label': 'Następny miesiąc', onclick: () => { m = shiftMonth(m, 1); go(); } }, icon('right'))),
       pick,
       editable ? h('button', { class: 'btn btn-ghost btn-sm', onclick: fillDialog }, 'Wypełnij dni robocze') : null),
+    approvalBar(member, m, mst, summarize(m, [...by.values()]), () => go()),
     sumBox,
     h('div', { class: 'card list-wrap', style: { marginTop: '14px' } }, h('table', { class: 'list ob-table' },
       h('thead', {}, h('tr', {}, ...['Data', 'Rodzaj', 'Od', 'Do', 'Przerwa (min)', 'Godziny', 'Klienci (czas)', 'Uwagi'].map(x => h('th', {}, x)))), tbody)));
@@ -366,7 +410,16 @@ async function renderTeam(main, params) {
   if (vis.length < 2) { location.hash = '#/obecnosc'; return; }
   let m = /^\d{4}-\d{2}$/.test(params.get('m') || '') ? params.get('m') : curMonth();
   const rows = await loadMonth(vis.map(x => x.id), m);
+  const stMap = await loadMonthStatus(vis.map(x => x.id), m).catch(() => new Map());
   const per = vis.map(member => ({ member, rows: rows.filter(r => r.member_id === member.id) }));
+  const ST = { wyslana: ['czeka na akceptację', 'warn'], zaakceptowana: ['zaakceptowana', 'ok'], do_poprawy: ['do poprawy', 'bad'] };
+  const apprCell = member => {
+    const st = stMap.get(member.id), lab = st ? ST[st.status] : null;
+    return h('td', { 'data-label': 'Akceptacja' }, lab ? h('span', { class: 'ob-st ' + lab[1] }, lab[0]) : h('span', { class: 'muted small' }, 'nie wysłana'),
+      st?.status === 'wyslana' && canDecide(member.id) ? h('div', { class: 'ob-btns', style: { marginTop: '4px' } },
+        h('button', { class: 'btn btn-primary btn-sm', onclick: () => decideMonth(member.id, m, true, () => renderTeam(main, params)) }, 'Akceptuj'),
+        h('button', { class: 'btn btn-ghost btn-sm', onclick: () => decideMonth(member.id, m, false, () => renderTeam(main, params)) }, 'Do poprawy')) : null);
+  };
   const today = todayIso();
   const go = () => { location.hash = `#/obecnosc/zespol?m=${m}`; };
   const leaveTxt = s => Object.keys(KINDS).filter(k => !KINDS[k].work && s.kinds[k]).map(k => `${KINDS[k].short} ${s.kinds[k]}`).join(', ');
@@ -384,7 +437,7 @@ async function renderTeam(main, params) {
       h('b', {}, monthLabel(m)),
       h('button', { class: 'icon-btn', 'aria-label': 'Następny miesiąc', onclick: () => { m = shiftMonth(m, 1); go(); } }, icon('right')))),
     h('div', { class: 'card list-wrap' }, h('table', { class: 'list' },
-      h('thead', {}, h('tr', {}, ...['Pracownik', m === curMonth() ? 'Dziś' : null, 'Dni pracy', 'Godziny / wymiar', 'Urlopy i nieobecności', 'Dni bez wpisu', ''].filter(x => x !== null).map(x => h('th', {}, x)))),
+      h('thead', {}, h('tr', {}, ...['Pracownik', m === curMonth() ? 'Dziś' : null, 'Dni pracy', 'Godziny / wymiar', 'Urlopy i nieobecności', 'Dni bez wpisu', 'Akceptacja', ''].filter(x => x !== null).map(x => h('th', {}, x)))),
       h('tbody', {}, ...per.map(({ member, rows: rr }) => {
         const s = summarize(m, rr);
         return h('tr', {},
@@ -394,6 +447,7 @@ async function renderTeam(main, params) {
           h('td', { 'data-label': 'Godziny' }, `${fmtH(s.workMin)} / ${fmtH(s.norm)}`),
           h('td', { 'data-label': 'Urlopy' }, leaveTxt(s) || '—'),
           h('td', { 'data-label': 'Bez wpisu' }, s.missing ? h('span', { class: 'tag warn' }, String(s.missing)) : '0'),
+          apprCell(member),
           h('td', {}, h('div', { class: 'ob-btns' },
             h('button', { class: 'btn btn-ghost btn-sm', onclick: () => exportPdf(m, [{ member, rows: rr }]) }, 'PDF'),
             h('button', { class: 'btn btn-ghost btn-sm', onclick: () => exportXlsx(m, [{ member, rows: rr }]) }, 'Excel'))));

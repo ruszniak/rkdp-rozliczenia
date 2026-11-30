@@ -120,6 +120,15 @@
               const c = D.clients.find(x => x.id === e.cid); if (!c) return; const o = out.get(e.cid) || { client_id: e.cid, name: c.name, n: 0, last_at: e.at, mentioned: false, period: e.per }; o.n++; o.mentioned ||= e.m; if (e.at > o.last_at) { o.last_at = e.at; o.period = e.per; } out.set(e.cid, o); });
             return { data: [...out.values()].sort((a, b) => b.last_at.localeCompare(a.last_at)), error: null };
           }
+          if (fn === 'attendance_month_send' || fn === 'attendance_month_decide') {
+            D.attendance_months = D.attendance_months || [];
+            const mid = fn === 'attendance_month_send' ? 'demo-anna' : args.p_member, month = args.p_month;
+            let r = D.attendance_months.find(x => x.member_id === mid && x.month === month);
+            if (!r) { r = { member_id: mid, month }; D.attendance_months.push(r); }
+            if (fn === 'attendance_month_send') Object.assign(r, { status: 'wyslana', sent_at: new Date().toISOString(), decided_by: null, decided_at: null, note: null });
+            else Object.assign(r, { status: args.p_approve ? 'zaakceptowana' : 'do_poprawy', decided_by: 'demo-anna', decided_at: new Date().toISOString(), note: args.p_note || null });
+            return { data: r.status, error: null };
+          }
           if (fn === 'zlecenie_akcja') { const z = (D.zlecenia || []).find(x => x.id === args.p_id); if (!z) return { data: null, error: { message: 'Brak zadania' } };
             const ST = { start: 'w_toku', zglos: 'zgloszone', akceptuj: 'zaakceptowane', popraw: 'w_toku', pytanie: 'pytanie', zakoncz: 'zaakceptowane', anuluj: 'anulowane', wznow: 'w_toku' };
             if (ST[args.p_akcja]) z.status = ST[args.p_akcja]; if (args.p_akcja === 'akceptuj' || args.p_akcja === 'zakoncz') z.accepted_at = new Date().toISOString(); return { data: null, error: null }; }
