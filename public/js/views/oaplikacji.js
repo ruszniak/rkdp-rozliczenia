@@ -3,8 +3,8 @@ import { h } from '../ui.js';
 import { state } from '../store.js';
 import { TERMS_VERSION } from '../regulamin.js';
 
-export const APP_VERSION = '2.8';
-export const APP_DATE = '2026-11-23';
+export const APP_VERSION = '2.9';
+export const APP_DATE = '2026-11-30';
 const DOCS_DATE = '2 listopada 2026 r.';
 
 const OWNER = 'RKDP spółka doradztwa podatkowego sp. z o.o. z siedzibą w Ozorzycach (ul. Czereśniowa 28d, 55-010 Ozorzyce), KRS 0000812185, NIP 8992871126, REGON 384812329';
@@ -95,6 +95,9 @@ export const RODO = [
 
 // historia zmian – od pierwszej wersji (najnowsze na górze)
 const NEWS = [
+  ['2.9', '30 listopada 2026', [
+    'Wyciągi AI (Dokumenty → Bank): wyciągi bankowe w PDF zamieniane na pliki MT940 (.sta) do importu w Rewizorze – gdy bank nie daje już pobrać MT940. PKO BP (wyciąg i historia z iPKO), Santander i mBank czytane na Twoim komputerze (plik nie opuszcza przeglądarki), inne banki i skany czyta AI. Każdy wyciąg sprawdzany saldami co do grosza; do tego plik zbiorczy na rachunek. W Rewizorze: Import, parser „PKO BP”, strona kodowa ISO 8859-2.',
+  ]],
   ['2.8', '23 listopada 2026', [
     'Lista obecności do akceptacji: na swojej liście „Wyślij do akceptacji”; przełożony dostaje powiadomienie i klika „Akceptuj” albo „Do poprawy” (z uwagą) – na liście albo w widoku „Zespół” (kolumna „Akceptacja”). Zaakceptowany miesiąc jest zamknięty dla pracownika.',
     'Zadania z Gmaila: zadanie dodane na liście „Moje zadania” w Gmailu albo Kalendarzu Google samo trafia do Twoich Zadań w rdp.app jako prywatne – widzisz je tylko Ty, nikt inny w zespole (z notatką i linkiem do maila, z terminem); odhaczone w Google zamyka się w aplikacji, a zrobione w aplikacji odhacza się w Google. Wymaga jednorazowego „Połącz ponownie z Google” w Moim profilu.',

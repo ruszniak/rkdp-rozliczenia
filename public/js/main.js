@@ -38,6 +38,7 @@ const renderEsf = lazy(() => import('./views/esf.js'), 'renderEsf');
 const unreadBadgeEl = () => { const slot = h('span', { class: 'wt-uslot' }); import('./watek.js').then(m => slot.replaceWith(m.unreadBadge())).catch(() => {}); return slot; };
 const renderRegulamin = lazy(() => import('./views/regulamin.js'), 'renderRegulamin');
 const renderKalkulator = lazy(() => import('./views/kalkulator.js'), 'renderKalkulator');
+const renderWyciagi = lazy(() => import('./views/wyciagi.js'), 'renderWyciagi');
 const renderWzory = lazy(() => import('./views/wzory.js'), 'renderWzory');
 const renderTerminy = lazy(() => import('./views/terminy.js'), 'renderTerminy');
 const renderRok = lazy(() => import('./views/rok.js'), 'renderRok');
@@ -523,6 +524,7 @@ async function route(opts = {}) {
     else if (view === 'dokumenty') c = await renderDokumenty(layout('sprawozdania'));
     else if (view === 'sprawozdanie-finansowe') c = await renderEsf(layout('sprawozdania'), params);
     else if (view === 'kalkulator') c = await renderKalkulator(layout('sprawozdania'), { mod: 'rkdp' });
+    else if (view === 'wyciagi') c = await renderWyciagi(layout('sprawozdania'));
     else if (view === 'wzory') c = await renderWzory(layout('sprawozdania'), { mod: 'rkdp', params });
     else if (view === 'sprawozdania') c = await renderSprawozdania(layout('sprawozdania'), parts[1]);
     else if (view === 'zespol' && state.me.role === 'admin') c = await renderZespol(layout('zespol'));

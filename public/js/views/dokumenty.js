@@ -59,6 +59,8 @@ export async function renderDokumenty(main) {
       ...Object.entries(WZORY).map(([k, w]) => tile(w.label, w.desc, `#/wzory?wzor=${k}`, ['Word', 'PDF']))),
     group('Narzędzia',
       tile('Kalkulator: JDG czy spółka z o.o.?', 'Skala, liniowy, ryczałt, CIT i estoński CIT – PDF dla klienta.', '#/kalkulator', ['PDF'])),
+    group('Bank',
+      tile('Wyciągi AI – PDF → MT940', 'Wyciągi bankowe w PDF na pliki do importu w Rewizorze, z kontrolą sald.', '#/wyciagi', ['MT940'])),
     group('JPK',
       tile('Podgląd i weryfikacja JPK', 'JPK_CIT, JPK_PKPIR, JPK_EWP – sumy i kontrola. Plik zostaje u Ciebie.', '#/jpk', ['Excel', 'PDF']),
       tile('Znaczniki JPK CIT – podpowiedzi', 'Propozycja znacznika dla konta albo całego planu kont.', '#/znaczniki', ['Excel'])),

@@ -88,7 +88,7 @@ function staticItems() {
       tool('Protokół ZZW – zatwierdzenie sprawozdania', '#/sprawozdania/nowy'), tool('Oferta na usługi', '#/oferty/nowa'), tool('Weryfikacja AML', '#/aml'));
     if (hasModule('doradztwo')) out.push(go('Pulpit M2 TAX', '#/doradztwo', 'M2 TAX'), go('Klienci M2 TAX', '#/doradztwo/klienci', 'M2 TAX'),
       go('Zgłoszenia M2 TAX', '#/doradztwo/zgloszenia', 'M2 TAX'));
-    out.push(tool('Kalkulator: JDG czy spółka z o.o.?', hasModule('rozliczenia') ? '#/kalkulator' : '#/doradztwo/kalkulator'), tool('Wzory umów i uchwał', hasModule('rozliczenia') ? '#/wzory' : '#/doradztwo/wzory'),
+    out.push(tool('Kalkulator: JDG czy spółka z o.o.?', hasModule('rozliczenia') ? '#/kalkulator' : '#/doradztwo/kalkulator'), tool('Wzory umów i uchwał', hasModule('rozliczenia') ? '#/wzory' : '#/doradztwo/wzory'), ...(hasModule('rozliczenia') ? [tool('Wyciągi AI – PDF → MT940 (Rewizor)', '#/wyciagi')] : []),
       tool('Podgląd JPK_CIT', hasModule('rozliczenia') ? '#/jpk' : '#/doradztwo/jpk'), go('Lista obecności', '#/obecnosc'), go('Mój profil i powiadomienia', '#/profil'), go('Regulamin', '#/regulamin'), go('O aplikacji i RODO', '#/o-aplikacji'), go('Polityka prywatności', '#/o-aplikacji/prywatnosc'), go('Klauzula informacyjna RODO', '#/o-aplikacji/rodo'));
     if (state.me?.role === 'admin') out.push(go('Zespół i ustawienia', '#/zespol'));
   }
