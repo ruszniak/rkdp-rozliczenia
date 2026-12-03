@@ -285,6 +285,17 @@ export const PISMA = {
   },
 };
 
+// rodzaj pełnomocnictwa: domyślnie procesowe (sąd) albo szczególne (organ); można wybrać inne albo wpisać własną treść
+export const POA_KINDS = { szczegolne: 'szczególne (PPS-1)', ogolne: 'ogólne (OPO-1, w CRPO)', procesowe: 'procesowe' };
+export function poaKind(T, d) { return d.poaKind || (T.court ? 'procesowe' : 'szczegolne'); }
+export function poaPhrase(T, d, many) {
+  if (d.poaCustom && d.poaCustom.trim()) return d.poaCustom.trim();
+  const k = poaKind(T, d);
+  if (k === 'ogolne') return 'ogólnego zgłoszonego do Centralnego Rejestru Pełnomocnictw Ogólnych';
+  const g = k === 'procesowe' ? 'procesowego' : 'szczególnego';
+  return d.poaWhere === 'akta' ? `${g} znajdującego się w aktach sprawy` : `${g}, które ${many ? 'przedkładamy' : 'przedkładam'} w załączeniu`;
+}
+
 export function pismoBlocks(type, d, signers) {
   const T = PISMA[type];
   const sg = signers.length ? signers : [{ full_name: '[……]', license_no: '[……]' }];
@@ -293,11 +304,8 @@ export function pismoBlocks(type, d, signers) {
     firm: firmData(d.firm),
     v: (one, more) => many ? more : one,
     date: iso => iso ? dateLong(iso) : '[data]',
-    poaTxt: T.court
-      ? (d.poaWhere === 'akta' ? 'procesowego znajdującego się w aktach sprawy' : 'procesowego, które przedkładam w załączeniu')
-      : (d.poaWhere === 'akta' ? 'szczególnego znajdującego się w aktach sprawy' : 'szczególnego, które przedkładam w załączeniu'),
+    poaTxt: poaPhrase(T, d, many),
   };
-  if (many) X.poaTxt = X.poaTxt.replace('przedkładam', 'przedkładamy');
   const lines = s => (s || '').split('\n').map(x => x.trim()).filter(Boolean);
   const c = d.client || {};
   const idLine = c.nip ? `NIP: ${c.nip}` : (c.kind === 'osoba' ? 'PESEL: [……]' : 'NIP: [……]');
@@ -320,7 +328,7 @@ export function pismoBlocks(type, d, signers) {
   // podpis
   B.push({ t: 'signR', lines: many ? [sg.map(s => s.full_name).join(' · '), 'doradcy podatkowi – pełnomocnicy'] : [sg[0].full_name, `doradca podatkowy, nr wpisu ${sg[0].license_no || '[……]'}`] });
   const atts = [
-    d.poaWhere === 'akta' ? null : `pełnomocnictwo ${T.court ? 'procesowe' : 'szczególne (PPS-1)'} wraz z dowodem uiszczenia opłaty skarbowej`,
+    d.poaWhere === 'akta' || poaKind(T, d) === 'ogolne' ? null : `pełnomocnictwo ${POA_KINDS[poaKind(T, d)]} wraz z dowodem uiszczenia opłaty skarbowej`,
     ...(T.atts || []), '[……]',
   ].filter(Boolean);
   B.push({ t: 'h', text: 'Załączniki:' });

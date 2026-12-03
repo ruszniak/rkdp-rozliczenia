@@ -3,7 +3,7 @@ import { h, toast, fail, icon, infoTip, printHtml } from '../ui.js';
 import { sb, state, hasModule } from '../store.js';
 import { myFirms, bothFirms, defaultFirm, rkdpClientChoices, FIRM_LABEL } from '../firma.js';
 import { fetchAll } from './rozliczenia.js';
-import { PISMA, pismoBlocks, pismoBrand, ADDR } from '../m2/pisma.js';
+import { PISMA, pismoBlocks, pismoBrand, ADDR, POA_KINDS, poaKind, poaPhrase } from '../m2/pisma.js';
 import { OFFICES, officeAddr } from '../urzedy.js';
 import { orderHtml, printableHtml, buildOrderDocx, ORDER_CSS } from '../m2/order.js';
 
@@ -94,7 +94,12 @@ export async function renderM2Dokumenty(main, params) {
     const cl = d.client || (d.client = { name: '', address: '', nip: '' });
     const cIn = (k, ph) => { const el = h('input', { class: 'input', value: cl[k] || '', placeholder: ph }); el.addEventListener('input', () => { cl[k] = el.value; draw(); }); return el; };
     const poa = h('select', { class: 'select' }, h('option', { value: 'akta', selected: d.poaWhere === 'akta' }, 'w aktach sprawy'), h('option', { value: 'zal', selected: d.poaWhere === 'zal' }, 'w załączeniu (z opłatą skarbową)'));
-    poa.addEventListener('change', () => { d.poaWhere = poa.value; draw(); });
+    poa.addEventListener('change', () => { d.poaWhere = poa.value; d.poaCustom = ''; drawForm(); draw(); });
+    const pk = poaKind(T, d);
+    const poaK = h('select', { class: 'select' }, ...Object.entries(POA_KINDS).map(([v, l]) => h('option', { value: v, selected: pk === v }, l)));
+    poaK.addEventListener('change', () => { d.poaKind = poaK.value; d.poaCustom = ''; drawForm(); draw(); });
+    const poaT = h('textarea', { class: 'input', rows: 2 }, poaPhrase(T, d, d.who.length > 1));
+    poaT.addEventListener('input', () => { d.poaCustom = poaT.value; draw(); });
     const act = T.actLabel ? ` ${T.actLabel}` : '';
     // wybór urzędu z listy: adres trafia do „Adresat” (pismo do US) albo „Za pośrednictwem” (odwołanie, zażalenie, ponaglenie)
     const usList = OFFICES.filter(o => o.name.startsWith('Naczelnik'));
@@ -115,7 +120,9 @@ export async function renderM2Dokumenty(main, params) {
         field(T.party + ' – imię i nazwisko / nazwa', cIn('name', 'np. ABC sp. z o.o.'), true),
         field('Adres', cIn('address', 'ulica, kod, miejscowość'), true),
         field('NIP', cIn('nip', 'puste = PESEL do uzupełnienia')),
+        field('Rodzaj pełnomocnictwa', poaK),
         field('Pełnomocnictwo', poa),
+        field('Treść w piśmie: „na podstawie pełnomocnictwa …” (możesz edytować)', poaT, true),
         T.addr === ADDR.us || T.via === ADDR.us || T.addr === ADDR.dias ? field('Urząd skarbowy (wpisze adres)', usSel, true) : null,
         field('Adresat', input('addr', { area: true }), true),
         T.via ? field('Za pośrednictwem (puste = bez)', input('via', { area: true }), true) : null,
