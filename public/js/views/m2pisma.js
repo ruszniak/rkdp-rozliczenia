@@ -3,7 +3,7 @@ import { h, toast, fail, icon, infoTip, printHtml } from '../ui.js';
 import { sb, state, hasModule } from '../store.js';
 import { myFirms, bothFirms, defaultFirm, rkdpClientChoices, FIRM_LABEL } from '../firma.js';
 import { fetchAll } from './rozliczenia.js';
-import { PISMA, pismoBlocks, pismoBrand, ADDR, POA_KINDS, poaKind, poaPhrase } from '../m2/pisma.js';
+import { PISMA, pismoBlocks, pismoBrand, ADDR, POA_KINDS, poaKind, poaPhrase, poaDocText } from '../m2/pisma.js';
 import { OFFICES, officeAddr } from '../urzedy.js';
 import { orderHtml, printableHtml, buildOrderDocx, ORDER_CSS } from '../m2/order.js';
 
@@ -84,7 +84,7 @@ export async function renderM2Dokumenty(main, params) {
     if (d.actOrg === undefined) d.actOrg = T.actOrgDefault || '';
     const who = h('div', { class: 'pz-who' }, ...signers.map(s => {
       const cb = h('input', { type: 'checkbox', checked: d.who.includes(s.id) });
-      cb.addEventListener('change', () => { d.who = cb.checked ? [...new Set([...d.who, s.id])] : d.who.filter(x => x !== s.id); if (!d.who.length) { d.who = [s.id]; cb.checked = true; toast('Wybierz co najmniej jednego pełnomocnika', true); } draw(); });
+      cb.addEventListener('change', () => { d.who = cb.checked ? [...new Set([...d.who, s.id])] : d.who.filter(x => x !== s.id); if (!d.who.length) { d.who = [s.id]; cb.checked = true; toast('Wybierz co najmniej jednego pełnomocnika', true); } if (PISMA[type].doc && d.poaBody == null) drawForm(); draw(); });
       return h('label', { class: 'check' }, cb, `${s.full_name} (nr ${s.license_no || '—'})`);
     }));
     const mSel = h('select', { class: 'select' }, h('option', { value: '' }, '— bez sprawy —'), ...matters.map(m => h('option', { value: m.id, selected: d.matter === m.id }, `${m.number} · ${m.title}`)));
@@ -111,6 +111,35 @@ export async function renderM2Dokumenty(main, params) {
       if (T.fields.includes('actOrg') && (!d.actOrg || /^Naczelnika /.test(d.actOrg))) d.actOrg = o.gen;
       drawForm(); draw();
     });
+    if (T.doc) {
+      // osobny dokument pełnomocnictwa: dane + pełna treść do edycji
+      const kSel = h('select', { class: 'select' }, h('option', { value: 'procesowe', selected: (d.poaDocKind || 'procesowe') === 'procesowe' }, 'procesowe (WSA, NSA)'), h('option', { value: 'szczegolne', selected: d.poaDocKind === 'szczegolne' }, 'szczególne (organy podatkowe)'));
+      kSel.addEventListener('change', () => { d.poaDocKind = kSel.value; d.poaBody = null; drawForm(); draw(); });
+      const body = h('textarea', { class: 'input', rows: 18, style: { fontSize: '13px', lineHeight: '1.45' } });
+      body.value = d.poaBody != null && d.poaBody.trim() ? d.poaBody : poaDocText(d, chosen());
+      body.addEventListener('input', () => { d.poaBody = body.value; draw(); });
+      const regen = h('button', { type: 'button', class: 'btn btn-outline btn-sm', onclick: () => { d.poaBody = null; drawForm(); draw(); } }, 'Wstaw treść od nowa z danych powyżej');
+      // zmiana danych przepisuje treść, dopóki nie była ręcznie poprawiana
+      const live = (key, el) => { el.addEventListener('input', () => { if (d.poaBody == null) body.value = poaDocText(d, chosen()); }); return el; };
+      form.replaceChildren(
+        h('h2', { style: { margin: '0 0 4px' } }, T.label), h('p', { class: 'small muted', style: { margin: '0 0 12px' } }, T.desc),
+        h('p', { class: 'field-label' }, 'Pełnomocnik'), who,
+        h('div', { class: 'form-grid', style: { marginTop: '10px' } },
+          field('Rodzaj', kSel, true),
+          field('Sprawa (uzupełni mocodawcę i sygnaturę)', mSel, true),
+          field('Klient z bazy', cSel, true),
+          field('Mocodawca – imię i nazwisko / nazwa', live('n', cIn('name', 'np. ABC sp. z o.o.')), true),
+          field('Adres', live('a', cIn('address', 'ulica, kod, miejscowość')), true),
+          field('NIP', live('x', cIn('nip', 'puste = PESEL / NIP do uzupełnienia'))),
+          field('Reprezentanci spółki – każda osoba w osobnej linii (np. „Jan Kowalski – prezes zarządu”)', live('r', input('reps', { area: true })), true),
+          field('Przed kim – w narzędniku (puste = WSA we Wrocławiu i NSA)', live('o', input('poaOrgan', { ph: 'np. Wojewódzkim Sądem Administracyjnym we Wrocławiu' })), true),
+          field('W sprawie', live('s', input('subject', { ph: 'np. skargi na decyzję DIAS we Wrocławiu z dnia … w przedmiocie VAT za 2024 r.' })), true),
+          field('Sygnatura / znak (opcjonalnie)', live('f', input('ref'))),
+          field('Miejscowość', input('place')), field('Data', input('date', { type: 'date' })),
+          field('Treść pełnomocnictwa – możesz dowolnie edytować (akapit = linia; punkty „1) …”, pełnomocnicy „– …”)', body, true)),
+        h('div', { style: { marginTop: '8px' } }, regen));
+      return;
+    }
     form.replaceChildren(
       h('h2', { style: { margin: '0 0 4px' } }, T.label), h('p', { class: 'small muted', style: { margin: '0 0 12px' } }, T.desc),
       h('p', { class: 'field-label' }, 'Pełnomocnik'), who,

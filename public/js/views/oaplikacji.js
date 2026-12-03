@@ -99,6 +99,7 @@ const NEWS = [
     'Wyciągi AI (Dokumenty → Bank): wyciągi bankowe w PDF zamieniane na pliki MT940 (.sta) do importu w Rewizorze – gdy bank nie daje już pobrać MT940. PKO BP (wyciąg i historia z iPKO), Santander i mBank czytane na Twoim komputerze (plik nie opuszcza przeglądarki), inne banki i skany czyta AI. Każdy wyciąg sprawdzany saldami co do grosza; do tego plik zbiorczy na rachunek. W Rewizorze: Import, parser „PKO BP”, strona kodowa ISO 8859-2.',
   ]],
   ['2.8', '23 listopada 2026', [
+    'Pisma procesowe: nowy wzór „Pełnomocnictwo procesowe / szczególne” jako osobny dokument na papierze firmowym – cała treść do edycji w aplikacji, pobranie w Wordzie lub PDF.',
     'Wzory pism: wybór rodzaju pełnomocnictwa (szczególne, ogólne, procesowe) i edytowalna treść zdania „na podstawie pełnomocnictwa …”.',
     'Lista obecności do akceptacji: na swojej liście „Wyślij do akceptacji”; przełożony dostaje powiadomienie i klika „Akceptuj” albo „Do poprawy” (z uwagą) – na liście albo w widoku „Zespół” (kolumna „Akceptacja”). Zaakceptowany miesiąc jest zamknięty dla pracownika.',
     'Zadania z Gmaila: zadanie dodane na liście „Moje zadania” w Gmailu albo Kalendarzu Google samo trafia do Twoich Zadań w rdp.app jako prywatne – widzisz je tylko Ty, nikt inny w zespole (z notatką i linkiem do maila, z terminem); odhaczone w Google zamyka się w aplikacji, a zrobione w aplikacji odhacza się w Google. Wymaga jednorazowego „Połącz ponownie z Google” w Moim profilu.',

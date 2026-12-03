@@ -17,6 +17,10 @@ export const ADDR = {
 
 // Pola formularza: client, poa, addr, via, ref, actOrg, actDate, actNo, served, subject, value, poaWhere
 export const PISMA = {
+  pelnomocnictwo: {
+    group: 'Pełnomocnictwa', label: 'Pełnomocnictwo procesowe / szczególne', desc: 'Osobny dokument pełnomocnictwa na papierze firmowym – cała treść do edycji.',
+    party: 'Mocodawca', doc: true, fields: [], addr: '',
+  },
   pismo: {
     group: 'Postępowanie podatkowe', label: 'Pismo ogólne do organu', desc: 'Wniosek, oświadczenie, przedłożenie dokumentów – dowolne pismo w toczącej się sprawie.',
     party: 'Strona', addr: ADDR.us, fields: ['ref', 'subject'], subjectLabel: 'Przedmiot pisma (krótko)',
@@ -296,7 +300,70 @@ export function poaPhrase(T, d, many) {
   return d.poaWhere === 'akta' ? `${g} znajdującego się w aktach sprawy` : `${g}, które ${many ? 'przedkładamy' : 'przedkładam'} w załączeniu`;
 }
 
+// ---- osobny dokument pełnomocnictwa (cała treść edytowalna w polu „Treść pełnomocnictwa”) ----
+export function poaDocText(d, signers) {
+  const sg = signers.length ? signers : [{ full_name: '[……]', license_no: '[……]' }];
+  const many = sg.length > 1, proc = (d.poaDocKind || 'procesowe') === 'procesowe';
+  const B = brandOf(d.firm), c = d.client || {};
+  const reps = (d.reps || '').split('\n').map(x => x.trim()).filter(Boolean);
+  const osoba = c.kind === 'osoba' || !/\b(sp\.|spółka|s\.a\.|fundacja|spółdzielnia|stowarzyszenie|wspólnota)/i.test(c.name || '');
+  const name = c.name || '[imię i nazwisko / nazwa Mocodawcy]';
+  const id = c.nip ? `NIP ${c.nip}` : (osoba ? 'PESEL [……]' : 'NIP [……]');
+  const organ = d.poaOrgan || (proc ? 'Wojewódzkim Sądem Administracyjnym we Wrocławiu oraz Naczelnym Sądem Administracyjnym' : '[organ – w narzędniku, np. Naczelnikiem Pierwszego Urzędu Skarbowego we Wrocławiu]');
+  const sprawa = d.subject || '[oznaczenie sprawy – podatek, okres, decyzja]';
+  const L = [];
+  L.push(osoba ? `${name}, ${c.address || '[adres]'}, ${id} (dalej: Mocodawca),`
+    : `${name}, ${c.address || '[adres siedziby]'}, ${id}, reprezentowana przez ${reps.length ? reps.join(' oraz ') : '[imię i nazwisko – funkcja]'} (dalej: Mocodawca),`);
+  L.push(`udziela niniejszym pełnomocnictwa ${proc ? 'procesowego' : 'szczególnego'} ${many ? 'następującym doradcom podatkowym' : 'doradcy podatkowemu'} działającym w ramach ${B.firmName}, ${B.firmAddress}:`);
+  sg.forEach(x => L.push(`– ${x.full_name} – doradca podatkowy, nr wpisu na listę doradców podatkowych ${x.license_no || '[……]'}${many ? ';' : ','}`));
+  L.push(`${many ? 'każdemu z nich do samodzielnego działania, ' : ''}do reprezentowania Mocodawcy ${proc ? 'w postępowaniu przed' : 'przed'} ${organ} w sprawie ${sprawa}${d.ref ? ` (sygn. / znak: ${d.ref})` : ''}.`);
+  L.push('Pełnomocnictwo obejmuje umocowanie do dokonywania wszelkich czynności w tej sprawie, w szczególności do:');
+  (proc ? [
+    'wniesienia skargi do wojewódzkiego sądu administracyjnego oraz wszelkich pism procesowych w sprawie;',
+    'składania wniosków, w tym o wstrzymanie wykonania zaskarżonego aktu oraz o przyznanie prawa pomocy;',
+    'przeglądania akt sprawy, sporządzania z nich notatek, odpisów i kopii oraz odbioru doręczeń;',
+    'udziału w rozprawach i posiedzeniach sądu;',
+    'wnoszenia zażaleń, skargi kasacyjnej do Naczelnego Sądu Administracyjnego i odpowiedzi na skargę kasacyjną oraz reprezentowania Mocodawcy przed Naczelnym Sądem Administracyjnym;',
+    'udzielania dalszych pełnomocnictw (substytucji) innym doradcom podatkowym albo adwokatom lub radcom prawnym.',
+  ] : [
+    'składania i odbierania pism, wniosków, wyjaśnień, oświadczeń i dokumentów oraz odbioru doręczeń;',
+    'przeglądania akt sprawy, sporządzania z nich notatek, odpisów i kopii;',
+    'udziału w czynnościach dowodowych i przesłuchaniach;',
+    'wnoszenia odwołań, zażaleń, zastrzeżeń, ponagleń i innych środków przewidzianych w przepisach;',
+    'udzielania dalszych pełnomocnictw (substytucji) innym doradcom podatkowym.',
+  ]).forEach((x, i) => L.push(`${i + 1}) ${x}`));
+  L.push(proc ? 'Pełnomocnictwo udzielone jest na podstawie art. 34 i 35 ustawy – Prawo o postępowaniu przed sądami administracyjnymi i jest ważne do prawomocnego zakończenia postępowania albo do jego odwołania.'
+    : 'Pełnomocnictwo udzielone jest na podstawie art. 138a i 138d ustawy – Ordynacja podatkowa i jest ważne do zakończenia sprawy albo do jego odwołania.');
+  return L.join('\n');
+}
+
+function poaDocBlocks(d, signers) {
+  const sg = signers.length ? signers : [{ full_name: '[……]', license_no: '[……]' }];
+  const proc = (d.poaDocKind || 'procesowe') === 'procesowe', c = d.client || {};
+  const reps = (d.reps || '').split('\n').map(x => x.trim()).filter(Boolean);
+  const osoba = c.kind === 'osoba' || !/\b(sp\.|spółka|s\.a\.|fundacja|spółdzielnia|stowarzyszenie|wspólnota)/i.test(c.name || '');
+  const B = [{ t: 'opts', highlight: true }];
+  B.push({ t: 'place', text: `${d.place || 'Wrocław'}, dnia ${d.date ? dateLong(d.date) : '[data]'}` });
+  B.push({ t: 'gap' });
+  B.push({ t: 'title', text: proc ? 'PEŁNOMOCNICTWO PROCESOWE' : 'PEŁNOMOCNICTWO SZCZEGÓLNE' });
+  B.push({ t: 'gap' });
+  const text = d.poaBody != null && d.poaBody.trim() ? d.poaBody : poaDocText(d, signers);
+  text.split('\n').map(x => x.trim()).filter(Boolean).forEach(x => {
+    const m = x.match(/^(\d+[).])\s+(.*)$/);
+    if (m) B.push({ t: 'pkt', n: m[1], text: m[2] });
+    else if (/^[–-]\s+/.test(x)) B.push({ t: 'bullet', text: x.replace(/^[–-]\s+/, '') });
+    else B.push({ t: 'p', text: x });
+  });
+  B.push({ t: 'gap' });
+  B.push({ t: 'sign2', left: { label: 'MOCODAWCA', firm: osoba ? null : (c.name || '[……]'), people: osoba ? [c.name || '[……]'] : (reps.length ? reps : ['[imię i nazwisko – funkcja]']) },
+    right: { label: sg.length > 1 ? 'PEŁNOMOCNICY (przyjęcie)' : 'PEŁNOMOCNIK (przyjęcie)', firm: null, people: sg.map(x => `${x.full_name} – doradca podatkowy`) } });
+  B.push({ t: 'gap' });
+  B.push({ t: 'small', text: 'Opłata skarbowa od pełnomocnictwa: 17 zł (art. 1 ust. 1 pkt 2 ustawy o opłacie skarbowej), chyba że zachodzi zwolnienie.' });
+  return B;
+}
+
 export function pismoBlocks(type, d, signers) {
+  if (PISMA[type].doc) return poaDocBlocks(d, signers);
   const T = PISMA[type];
   const sg = signers.length ? signers : [{ full_name: '[……]', license_no: '[……]' }];
   const many = sg.length > 1;
