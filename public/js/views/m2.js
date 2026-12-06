@@ -1,7 +1,7 @@
 // Moduł Doradztwo podatkowe (M2 TAX)
 import { timeCard, timerButton } from '../czas.js';
 import { todayWidget as obTodayWidget, teamTodayCard, canSeeTeam } from './obecnosc.js';
-import { h, toast, fail, icon, initials, MONTHS, printHtml, ava } from '../ui.js';
+import { h, toast, fail, icon, initials, MONTHS, printHtml, ava, uiV2, dueChip } from '../ui.js';
 import { sb, state, memberById, isAdmin, hasModule } from '../store.js';
 import { myFirms, bothFirms, defaultFirm, firmTag, firmSwitch, firmChips, rkdpProfile, rkdpClientChoices, FIRM_LABEL } from '../firma.js';
 import {
@@ -227,7 +227,7 @@ function deadlineRow(dl, matters, onChange) {
         dl.basis ? h('span', { 'data-tip': dl.basis }, (m ? ' · ' : '') + dl.basis) : null)),
     h('div', { class: 'small' }, who(dl.assignee_id)),
     h('div', { class: 'dl-act' },
-      late ? h('span', { class: 'badge warn' }, 'po terminie') : soon ? h('span', { class: 'badge' }, 'wkrótce') : null,
+      uiV2() ? dueChip(dl.due_date, { done: dl.done }) : late ? h('span', { class: 'badge warn' }, 'po terminie') : soon ? h('span', { class: 'badge' }, 'wkrótce') : null,
       dl.done
         ? [h('span', { class: 'badge ok' }, '✓ zrealizowano' + (dl.done_at ? ' ' + fmtDate(String(dl.done_at).slice(0, 10)) : '')), h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => setDone(false) }, 'Cofnij')]
         : h('button', { type: 'button', class: 'btn btn-outline btn-sm dl-done-btn', onclick: () => setDone(true) }, '✓ Zrealizowano')));
@@ -325,7 +325,7 @@ async function viewMatters(main, params) {
         h('td', {}, statusPill(m.status)),
         h('td', {}, personChips([m.lead_id, m.second_id, m.assistant_id])),
         h('td', { class: 'small' }, m.due_date ? h('span', { class: m.due_date < today && OPEN_STATUSES.includes(m.status) ? 'err' : '', title: m.due_approx ? 'Termin orientacyjny' : 'Termin realizacji' }, h('b', {}, (m.due_approx ? 'ok. ' : '') + fmtDate(m.due_date)), m.due_approx ? h('div', { class: 'muted' }, 'orientacyjnie') : null) : h('span', { class: 'muted' }, '—')),
-        h('td', { class: 'small' }, n ? h('span', { class: n.due_date < today ? 'err' : '' }, h('b', {}, fmtDate(n.due_date)), h('div', { class: 'muted' }, n.title)) : h('span', { class: 'muted' }, '—')));
+        h('td', { class: 'small' }, n ? h('span', { class: n.due_date < today && !uiV2() ? 'err' : '' }, uiV2() ? dueChip(n.due_date) : h('b', {}, fmtDate(n.due_date)), h('div', { class: 'muted' }, n.title)) : h('span', { class: 'muted' }, '—')));
     }) : [h('tr', {}, h('td', { colspan: 8, class: 'empty' }, matters.length ? 'Brak spraw dla wybranych filtrów.' : 'Nie ma jeszcze spraw. Sprawa zakłada się automatycznie przy nowym zleceniu lub umowie.'))]));
   };
   let st1; search.addEventListener('input', () => { clearTimeout(st1); st1 = setTimeout(() => { f.q = search.value; render(); }, 180); });

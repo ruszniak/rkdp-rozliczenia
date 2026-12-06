@@ -1,5 +1,5 @@
 // Kalendarz obowiązków klientów RKDP: mapa miesiąca, lista terminów z klientami i statusem kratek, widok roku.
-import { h, icon } from '../ui.js';
+import { h, icon, uiV2, dueChip } from '../ui.js';
 import { sb, state, memberById } from '../store.js';
 import { fetchAll, fetchSoft, loadClients, todayIso, fmtShort, weekday } from '../data.js';
 import { obligationsInMonth, obligationStatus, KINDS, MONTHS_NOM, fmtDue } from '../obowiazki.js';
@@ -139,7 +139,7 @@ export async function renderTerminy(main, params) {
       const groups = new Map();
       os.forEach(o => { const k = o.label; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); });
       return h('section', { class: 'card ob-day' + (d < now ? ' past' : '') + (d === now ? ' today' : '') },
-        h('div', { class: 'ob-dh' }, h('span', { class: 'ob-big' }, d.slice(8, 10)), h('div', {}, h('b', {}, fmtDue(d)), h('div', { class: 'muted small' }, weekday(d) + (os.some(o => o.moved) ? ' · termin przesunięty na dzień roboczy' : '')))),
+        h('div', { class: 'ob-dh' }, h('span', { class: 'ob-big' }, d.slice(8, 10)), h('div', {}, h('b', {}, fmtDue(d), uiV2() ? h('span', { style: { marginLeft: '8px' } }, dueChip(d)) : null), h('div', { class: 'muted small' }, weekday(d) + (os.some(o => o.moved) ? ' · termin przesunięty na dzień roboczy' : '')))),
         [...groups.entries()].map(([lbl, gs]) => {
           const done = gs.filter(o => DONE(o.status)).length;
           const k = KINDS[gs[0].kind];

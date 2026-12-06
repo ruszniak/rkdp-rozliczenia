@@ -244,3 +244,22 @@ export function printLegacy(html, title) {
   document.body.append(f);
   return true;
 }
+
+// ---- nowy wygląd (podgląd): odliczanie do terminu zamiast samej daty ----
+export const uiV2 = () => document.documentElement.classList.contains('ui-v2');
+const plDni = n => n === 1 ? '1 dzień' : `${n} dni`;
+export function dueChip(d, { done = false } = {}) {
+  if (!d) return null;
+  const t0 = new Date(new Date().toLocaleDateString('sv-SE') + 'T12:00:00'), t = new Date(String(d).slice(0, 10) + 'T12:00:00');
+  const n = Math.round((t - t0) / 86400000);
+  const date = t.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' });
+  let cls, txt;
+  if (done) { cls = 'done'; txt = date; }
+  else if (n < 0) { cls = 'late'; txt = `po terminie ${plDni(-n)}`; }
+  else if (n === 0) { cls = 'today'; txt = 'dziś'; }
+  else if (n === 1) { cls = 'soon'; txt = 'jutro'; }
+  else if (n <= 7) { cls = 'soon'; txt = `za ${plDni(n)}`; }
+  else if (n <= 31) { cls = 'later'; txt = `za ${plDni(n)}`; }
+  else { cls = 'later'; txt = date; }
+  return h('span', { class: 'due-chip ' + cls, title: t.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) }, txt);
+}

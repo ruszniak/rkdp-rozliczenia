@@ -23,6 +23,12 @@ export const DATA_CHECKS = [
 ];
 
 const isActive = c => c.status === 'aktywny';
+// liczba braków bez pominiętych – licznik w menu
+export async function countDataIssues() {
+  const all = await fetchAll(() => sb.from('clients').select('id,status,nip,email,monthly_fee,accountant_id,bookkeeping,service_scope,data_skip'));
+  const X = ctx(all);
+  return all.filter(isActive).reduce((n, c) => n + DATA_CHECKS.filter(([k, , , t]) => !(c.data_skip || []).includes(k) && t(c, X)).length, 0);
+}
 function ctx(all) {
   const byNip = new Map();
   all.filter(c => c.status !== 'zakonczony' && validNip(c.nip || '')).forEach(c => { const k = cleanNip(c.nip); byNip.set(k, [...(byNip.get(k) || []), c]); });

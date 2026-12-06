@@ -1,7 +1,7 @@
 // Zadania (w kodzie „zlecenia”) – dodatkowe zadania dla pracowników RKDP.
 // Zadanie może dodać każdy użytkownik RKDP; widzi je osoba wykonująca, zlecający i administrator. Zlecający (lub administrator) akceptuje wykonanie. Przebieg: nowe → w trakcie → (pytanie) → zgłoszone → zaakceptowane / do poprawy.
 // Każde zlecenie i każda zmiana stanu: powiadomienie na telefon i e-mail (robi to baza – wyzwalacze → funkcje push i mail).
-import { h, toast, fail, modal, icon, ava, infoTip } from '../ui.js';
+import { h, toast, fail, modal, icon, ava, infoTip, uiV2, dueChip } from '../ui.js';
 import { sb, state, memberById, hasModule, isPartner } from '../store.js';
 import { fileTile, dropZone, pastedFiles, safeName, named, fmtSize } from './zgloszenia.js';
 // bez „null” w treści: puste elementy (null/false) są pomijane
@@ -126,6 +126,10 @@ function row(z, onOpen) {
 // „Cały zespół” – według terminu (po terminie, dziś i jutro, ten tydzień, później, bez terminu), z filtrem osób.
 // W każdym wierszu zdjęcie osoby, która ma się zadaniem zająć, i najczęstsze akcje bez otwierania okna.
 const VKEY = 'rkdp_zl_view';
+// status jako mała ikonka i słowo (nowy wygląd)
+const ST_ICON = { nowe: 'M12 6v12M6 12h12', w_toku: 'M12 7v5l3 2', pytanie: 'M9.5 9a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5M12 17v.5', zgloszone: 'M6 12.5l4 4 8-9', zaakceptowane: 'M6 12.5l4 4 8-9', do_poprawy: 'M8 8l8 8M16 8l-8 8' };
+const stTag = z => h('span', { class: 'st-tag' },
+  h('span', { class: 'st-ic', 'aria-hidden': 'true', style: { background: ST_COLOR[z.status] || '#9CA3AF' }, html: `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${ST_ICON[z.status] || 'M12 12h.01'}"/></svg>` }), stOf(z)[0]);
 const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE'); };
 const dueTxt = z => {
   const d = z.due_date; if (!d) return '';
@@ -156,11 +160,11 @@ function qrow(z, { onOpen, reload, meta }) {
   const el = h('div', { class: 'tq-row' + (late(z) ? ' is-late' : '') + (unread.get(z.id) ? ' is-new' : ''), role: 'button', tabindex: '0', onclick: () => onOpen(z), onkeydown: e => { if (e.key === 'Enter') onOpen(z); } },
     h('span', { class: 'tq-av avatar', title: 'Zajmuje się: ' + p.full_name }, ava(p)),
     h('div', { class: 'tq-main' },
-      h('div', { class: 'tq-title' }, h('span', { class: 'tq-dot', style: { background: ST_COLOR[z.status] || '#9CA3AF' }, title: stOf(z)[0] }), h('span', { class: 'tq-t' }, z.title),
+      h('div', { class: 'tq-title' }, uiV2() ? null : h('span', { class: 'tq-dot', style: { background: ST_COLOR[z.status] || '#9CA3AF' }, title: stOf(z)[0] }), h('span', { class: 'tq-t' }, z.title),
         z.priority === 'pilne' ? h('span', { class: 'tq-hot' }, 'pilne') : null,
         unread.get(z.id) ? h('span', { class: 'tq-new', title: `Nowe od ${(memberById(unread.get(z.id).by)?.full_name || '').split(' ')[0]}` }, unread.get(z.id).n > 1 ? `${unread.get(z.id).n} nowe komentarze` : 'nowy komentarz') : null),
-      h('div', { class: 'tq-meta' }, metaTxt)),
-    h('div', { class: 'tq-due' + (late(z) ? ' late' : z.due_date === today() ? ' today' : '') }, dueTxt(z)),
+      h('div', { class: 'tq-meta' }, uiV2() ? stTag(z) : null, metaTxt)),
+    uiV2() ? h('div', { class: 'tq-due' }, dueChip(z.due_date, { done: !OPEN.includes(z.status) })) : h('div', { class: 'tq-due' + (late(z) ? ' late' : z.due_date === today() ? ' today' : '') }, dueTxt(z)),
     acts.length ? h('div', { class: 'tq-acts' }, ...acts) : h('div', { class: 'tq-acts' }));
   return el;
 }
@@ -176,7 +180,7 @@ export async function renderZlecenia(main, id, { embed = false } = {}) {
   const reload = async () => { try { all = await loadAll(); } catch (e) { put(listBox, h('p', { class: 'hint' }, 'Zadania są niedostępne.')); return; } draw(); };
   const open = z => { openZlecenie(z.id, reload); draw(); };
   const by = idd => (memberById(idd)?.full_name || '').split(' ')[0] || '—';
-  const stLow = z => stOf(z)[0].toLowerCase();
+  const stLow = z => uiV2() ? '' : stOf(z)[0].toLowerCase();
 
   function draw() {
     const openAll = all.filter(z => OPEN.includes(z.status));
@@ -190,9 +194,9 @@ export async function renderZlecenia(main, id, { embed = false } = {}) {
     const tabs = [['moje', 'Moje', nMine, decide.length || myLate.length || newMine], ['zespol', admin ? 'Cały zespół' : 'Wszystkie moje', openAll.length, 0], ['koniec', 'Zakończone', all.length - openAll.length, 0]];
     put(chips, ...tabs.map(([k, l, n, hot]) => h('button', { type: 'button', class: 'zl-chip' + (view === k ? ' on' : '') + (hot ? ' hot' : ''), onclick: () => { view = k; try { localStorage.setItem(VKEY, k); } catch { /* */ } draw(); } }, l, h('span', {}, String(n)))));
     if (view === 'moje') {
-      const metaFrom = z => [z.created_by !== me ? `od ${by(z.created_by)}` : 'Twoje', stLow(z), '#' + z.no].join(' · ');
+      const metaFrom = z => [z.created_by !== me ? `od ${by(z.created_by)}` : 'Twoje', stLow(z), '#' + z.no].filter(Boolean).join(' · ');
       const metaDecide = z => [z.status === 'pytanie' ? `${by(z.assignee_id)} pyta` : `${by(z.assignee_id)} zgłosił(a) wykonanie`, '#' + z.no].join(' · ');
-      const metaWait = z => [`u ${by(z.assignee_id)}`, stLow(z), '#' + z.no].join(' · ');
+      const metaWait = z => [`u ${by(z.assignee_id)}`, stLow(z), '#' + z.no].filter(Boolean).join(' · ');
       const secs = [
         section('Czeka na Twoją decyzję', decide.map(z => qrow(z, { onOpen: open, reload, meta: metaDecide }))),
         section('Po terminie', myLate.map(z => qrow(z, { onOpen: open, reload, meta: metaFrom }))),

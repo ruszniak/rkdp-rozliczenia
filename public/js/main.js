@@ -10,6 +10,32 @@ import { getTheme, toggleTheme, onThemeChange, ICON_MOON, ICON_SUN, getDensity, 
 import { initPanelLinks, closePanel } from './panel.js';
 import { initUpdates } from './update.js';
 import { initErrLog } from './errlog.js';
+
+// Podgląd nowego wyglądu (jasne menu, ciepłe tło, jedna czcionka, liczniki w menu, odliczanie terminów) – przełącznik w menu użytkownika (wersja demo i administrator)
+const uiV2 = (() => { try { return localStorage.getItem('rkdp_ui') === 'v2'; } catch { return false; } })();
+if (uiV2) document.documentElement.classList.add('ui-v2');
+const isDemoSite = location.pathname.startsWith('/demo');
+// liczniki przy pozycjach menu: zadania na Ciebie, nieprzeczytane rozmowy, braki danych klientów (odświeżane co najwyżej co minutę)
+let sideCnt = { t: 0, v: null };
+async function sideCounts(tries = 0) {
+  const nav = document.querySelector('.side-nav'); if (!state.me) return;
+  if (!nav) { if (tries < 30) setTimeout(() => sideCounts(tries + 1), 100); return; }
+  if (!sideCnt.v || Date.now() - sideCnt.t > 60000) {
+    const me = state.me.id, admin = state.me.role === 'admin', v = {};
+    try {
+      const { data: zl } = await sb.from('zlecenia').select('status,assignee_id,created_by,due_date').in('status', ['nowe', 'w_toku', 'pytanie', 'zgloszone']);
+      const today = new Date().toLocaleDateString('sv-SE');
+      const decide = (zl || []).filter(z => ['zgloszone', 'pytanie'].includes(z.status) && (admin || z.created_by === me) && z.assignee_id !== me);
+      const mine = (zl || []).filter(z => z.assignee_id === me && !decide.includes(z));
+      v.zad = [decide.length + mine.length, decide.length > 0 || mine.some(z => z.due_date && z.due_date < today)];
+    } catch { /* */ }
+    try { const { data } = await sb.rpc('unread_threads'); v.roz = [(data || []).length, (data || []).some(x => x.mentioned)]; } catch { /* */ }
+    if (hasModule('rozliczenia')) try { const m = await import('./views/dane.js'); v.dane = [await m.countDataIssues(), false]; } catch { /* */ }
+    sideCnt = { t: Date.now(), v };
+  }
+  const put = (href, x) => { const a = nav.querySelector(`a.sn-item[href="${href}"]`); if (!a) return; a.querySelector('.sn-cnt')?.remove(); if (x && x[0]) a.append(h('span', { class: 'sn-cnt' + (x[1] ? ' hot' : '') }, x[0] > 99 ? '99+' : String(x[0]))); };
+  put('#/doradztwo/zadania', sideCnt.v.zad); put('#/zlecenia', sideCnt.v.zad); put('#/rozmowy', sideCnt.v.roz); put('#/dane', sideCnt.v.dane);
+}
 // logo w aplikacji: RKDP – granatowe (logotyp aplikacji), M2 TAX – zwykłe; w motywie ciemnym rozjaśniane w CSS
 const LIGHT_LOGO = src => src.replace('/logo-rkdp.png', '/logo-rdp.svg').replace('/m2tax-logo.png', '/logo-rdp.svg');
 // widoki wczytywane na żądanie – pierwszy ekran ładuje tylko potrzebny kod, reszta dociąga się w tle
@@ -277,7 +303,7 @@ function layout(active) {
       ['Zarządzanie', ['urlopy', 'm2:czas', 'raport', 'koszty', 'zespol', 'bledy'], true],
     ];
     const BOTTOM = ['pomoc', 'zainstaluj', 'oaplikacji'];
-    const SHORT = { dane: 'Dane do uzupełnienia', bledy: 'Dziennik błędów', 'm2:zadania': 'Zadania', zainstaluj: 'Aplikacja na telefon', spotkania: 'Spotkania', 'm2:dokumenty': 'Pisma procesowe', sprawozdania: 'Dokumenty', 'm2:czas': 'Czas pracy', informacje: 'Informacje do klientów', terminy: 'Kalendarz obowiązków', raport: 'Raport miesięczny', koszty: 'Koszt księgowych', zespol: 'Zespół i ustawienia' };
+    const SHORT = { dane: 'Braki w danych', bledy: 'Dziennik błędów', 'm2:zadania': 'Zadania', zainstaluj: 'Aplikacja na telefon', spotkania: 'Spotkania', 'm2:dokumenty': 'Pisma procesowe', sprawozdania: 'Dokumenty', 'm2:czas': 'Czas pracy', informacje: 'Informacje do klientów', terminy: 'Kalendarz obowiązków', raport: 'Raport miesięczny', koszty: 'Koszt księgowych', zespol: 'Zespół i ustawienia' };
     const short = (l, k) => SHORT[k] || l.split(/ – | \(/)[0];
     const item = ([href, label, key]) => {
       const ico = h('span', { class: 'sn-ico', 'aria-hidden': 'true' }); ico.innerHTML = TAB_ICONS[key] || TAB_ICONS.default;
@@ -301,6 +327,7 @@ function layout(active) {
     const rest = all.filter(x => !used.has(x[2]) && !BOTTOM.includes(x[2]));
     if (rest.length) groups.push(h('div', { class: 'sn-group' }, h('p', { class: 'sn-gh' }, 'Inne'), ...rest.map(item)));
     const mini = h('button', { type: 'button', class: 'sn-mini', 'aria-label': 'Zwiń / rozwiń menu', title: 'Zwiń do ikon / rozwiń menu', onclick: () => setSideMode(sideMode() === 'open' ? 'mini' : 'open') });
+    if (uiV2) setTimeout(sideCounts, 30);
     // ustawienia menu: zwijanie automatyczne i powrót do paska u góry
     const autoSw = h('button', { type: 'button', class: 'sn-item sn-opt', role: 'switch', 'aria-checked': String(sideMode() === 'auto'), title: 'Menu zwinięte do ikon – rozwija się po najechaniu myszką',
       onclick: () => { const on = sideMode() !== 'auto'; setSideMode(on ? 'auto' : 'open'); autoSw.setAttribute('aria-checked', String(on)); autoSw.blur(); } },
@@ -308,6 +335,9 @@ function layout(active) {
     const denseSw = h('button', { type: 'button', class: 'sn-item sn-opt', role: 'switch', 'aria-checked': String(getDensity() === 'compact'), title: 'Mniejsze odstępy w tabelach i listach – więcej wierszy na ekranie',
       onclick: () => { const on = getDensity() !== 'compact'; setDensity(on ? 'compact' : 'comfort'); denseSw.setAttribute('aria-checked', String(on)); denseSw.blur(); } },
       h('span', { class: 'sn-ico sn-sw', 'aria-hidden': 'true' }), h('span', { class: 'sn-l' }, 'Tabele zwarte'));
+    const v2Sw = isDemoSite || me.role === 'admin' ? h('button', { type: 'button', class: 'sn-item sn-opt', role: 'switch', 'aria-checked': String(uiV2), title: 'Podgląd nowego wyglądu: jasne menu, ciepłe tło, liczniki w menu, odliczanie terminów',
+      onclick: () => { try { localStorage.setItem('rkdp_ui', uiV2 ? 'v1' : 'v2'); } catch { /* */ } location.reload(); } },
+      h('span', { class: 'sn-ico sn-sw', 'aria-hidden': 'true' }), h('span', { class: 'sn-l' }, 'Nowy wygląd (podgląd)')) : null;
     const topBtn = h('button', { type: 'button', class: 'sn-item sn-opt', title: 'Wróć do menu w pasku u góry', onclick: () => setSideNav(false) },
       (() => { const i = h('span', { class: 'sn-ico', 'aria-hidden': 'true' }); i.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>'; return i; })(),
       h('span', { class: 'sn-l' }, 'Menu u góry'));
@@ -325,7 +355,7 @@ function layout(active) {
             h('div', { class: 'sn-menu-h' }, h('b', {}, me.full_name), h('span', { class: 'small muted' }, me.email)),
             lnk('#/profil', 'Mój profil i powiadomienia'),
             ...extra.map(x => lnk(x[0], short(x[1], x[2]))),
-            h('hr'), autoSw, denseSw, topBtn, h('hr'),
+            h('hr'), autoSw, denseSw, v2Sw, topBtn, h('hr'),
             h('button', { type: 'button', class: 'opt sn-out', onclick: () => { closePop(); logout(); } }, 'Wyloguj'))) },
           h('span', { class: 'avatar sn-av' }, ava(me)), h('span', { class: 'sn-l' }, me.full_name), (() => { const c = h('span', { class: 'sn-chev sn-l', 'aria-hidden': 'true' }); c.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5-5 5 5"/></svg>'; return c; })());
         return btn;
