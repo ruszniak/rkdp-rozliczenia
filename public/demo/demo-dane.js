@@ -80,7 +80,7 @@
   }
   clients.forEach(c => { if (c.bookkeeping === 'ryczalt') c.pit_form = 'ryczalt'; if (c.pit_form === 'ryczalt') { c.bookkeeping = 'ryczalt'; c.ryczalt_rates = pick(['8,5%', '12%', '15%', '3%']); } });
   // kilka braków do panelu „Dane do uzupełnienia”
-  [[1, 'monthly_fee', null], [6, 'monthly_fee', null], [7, 'contract_signed', false], [8, 'nip', '7771234567']].forEach(([i, k, v]) => { if (clients[i]) clients[i][k] = v; });
+  [[1, 'monthly_fee', null], [6, 'monthly_fee', null], [7, 'bookkeeping', null], [8, 'nip', '7771234567']].forEach(([i, k, v]) => { if (clients[i]) clients[i][k] = v; });
   const act = clients.filter(c => c.status === 'aktywny');
 
   // ---- kratki rozliczeń: 7 miesięcy ----
