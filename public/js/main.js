@@ -6,7 +6,7 @@ import { renderLogin } from './views/login.js';
 import { TERMS_VERSION } from './regulamin.js';
 import { registerSW, isStandalone, isIOS } from './push.js';
 import { openCmdk, initShortcuts } from './cmdk.js';
-import { getTheme, toggleTheme, onThemeChange, ICON_MOON, ICON_SUN, getDensity, setDensity } from './motyw.js';
+import { getTheme, toggleTheme, onThemeChange, ICON_MOON, ICON_SUN } from './motyw.js';
 import { initPanelLinks, closePanel } from './panel.js';
 import { initUpdates } from './update.js';
 import { initErrLog } from './errlog.js';
@@ -332,9 +332,6 @@ function layout(active) {
     const autoSw = h('button', { type: 'button', class: 'sn-item sn-opt', role: 'switch', 'aria-checked': String(sideMode() === 'auto'), title: 'Menu zwinięte do ikon – rozwija się po najechaniu myszką',
       onclick: () => { const on = sideMode() !== 'auto'; setSideMode(on ? 'auto' : 'open'); autoSw.setAttribute('aria-checked', String(on)); autoSw.blur(); } },
       h('span', { class: 'sn-ico sn-sw', 'aria-hidden': 'true' }), h('span', { class: 'sn-l' }, 'Zwijaj automatycznie'));
-    const denseSw = h('button', { type: 'button', class: 'sn-item sn-opt', role: 'switch', 'aria-checked': String(getDensity() === 'compact'), title: 'Mniejsze odstępy w tabelach i listach – więcej wierszy na ekranie',
-      onclick: () => { const on = getDensity() !== 'compact'; setDensity(on ? 'compact' : 'comfort'); denseSw.setAttribute('aria-checked', String(on)); denseSw.blur(); } },
-      h('span', { class: 'sn-ico sn-sw', 'aria-hidden': 'true' }), h('span', { class: 'sn-l' }, 'Tabele zwarte'));
     const v2Sw = isDemoSite || me.role === 'admin' ? h('button', { type: 'button', class: 'sn-item sn-opt', role: 'switch', 'aria-checked': String(uiV2), title: 'Podgląd nowego wyglądu: jasne menu, ciepłe tło, liczniki w menu, odliczanie terminów',
       onclick: () => { try { localStorage.setItem('rkdp_ui', uiV2 ? 'v1' : 'v2'); } catch { /* */ } location.reload(); } },
       h('span', { class: 'sn-ico sn-sw', 'aria-hidden': 'true' }), h('span', { class: 'sn-l' }, 'Nowy wygląd (podgląd)')) : null;
@@ -355,7 +352,7 @@ function layout(active) {
             h('div', { class: 'sn-menu-h' }, h('b', {}, me.full_name), h('span', { class: 'small muted' }, me.email)),
             lnk('#/profil', 'Mój profil i powiadomienia'),
             ...extra.map(x => lnk(x[0], short(x[1], x[2]))),
-            h('hr'), autoSw, denseSw, v2Sw, topBtn, h('hr'),
+            h('hr'), autoSw, v2Sw, topBtn, h('hr'),
             h('button', { type: 'button', class: 'opt sn-out', onclick: () => { closePop(); logout(); } }, 'Wyloguj'))) },
           h('span', { class: 'avatar sn-av' }, ava(me)), h('span', { class: 'sn-l' }, me.full_name), (() => { const c = h('span', { class: 'sn-chev sn-l', 'aria-hidden': 'true' }); c.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5-5 5 5"/></svg>'; return c; })());
         return btn;

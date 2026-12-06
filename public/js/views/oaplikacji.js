@@ -99,6 +99,7 @@ const NEWS = [
     'Wyciągi AI (Dokumenty → Bank): wyciągi bankowe w PDF zamieniane na pliki MT940 (.sta) do importu w Rewizorze – gdy bank nie daje już pobrać MT940. PKO BP (wyciąg i historia z iPKO), Santander i mBank czytane na Twoim komputerze (plik nie opuszcza przeglądarki), inne banki i skany czyta AI. Każdy wyciąg sprawdzany saldami co do grosza; do tego plik zbiorczy na rachunek. W Rewizorze: Import, parser „PKO BP”, strona kodowa ISO 8859-2.',
   ]],
   ['2.8', '23 listopada 2026', [
+    'Tabele zwarte u wszystkich na stałe – przełącznik gęstości usunięty z menu i z ustawień Rozliczeń.',
     'Dane klientów do uzupełnienia: nowa lista braków (stawka, e-mail, NIP, ten sam NIP u kilku klientów, księgowa, forma) z przyciskami „Uzupełnij” i „Pomiń”; ostrzeżenie o powtórzonym NIP przy zapisie.',
     'Wygląd: jeden kolor akcentu (grafit) w całej aplikacji zamiast mieszanki grafitu i niebieskiego; tryb „Tabele zwarte” w menu użytkownika.',
     'Pisma procesowe: nowy wzór „Pełnomocnictwo procesowe / szczególne” jako osobny dokument na papierze firmowym – cała treść do edycji w aplikacji, pobranie w Wordzie lub PDF.',

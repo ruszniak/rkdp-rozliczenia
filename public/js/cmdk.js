@@ -1,7 +1,7 @@
 // Szybkie wyszukiwanie (Ctrl+K / ⌘K): klienci RKDP i M2 TAX, sprawy, zgłoszenia, zakładki, narzędzia i akcje.
 import { h, toast, toastAction, fail, defaultPeriod, periodLabel } from './ui.js';
 import { sb, state, hasModule, isJpkOnly } from './store.js';
-import { toggleTheme, getTheme, getDensity, setDensity } from './motyw.js';
+import { toggleTheme, getTheme } from './motyw.js';
 import { STATUS } from './dict.js';
 import { canInstall, promptInstall } from './push.js';
 
@@ -93,7 +93,6 @@ function staticItems() {
     if (state.me?.role === 'admin') out.push(go('Zespół i ustawienia', '#/zespol'));
   }
   out.push({ group: 'Akcje', label: getTheme() === 'dark' ? 'Przełącz na motyw jasny' : 'Przełącz na motyw ciemny', meta: 'Ctrl Shift L', icon: 'theme', run: toggleTheme });
-  out.push({ group: 'Akcje', label: getDensity() === 'compact' ? 'Tabele: wygodne odstępy' : 'Tabele: tryb kompaktowy', meta: 'gęstość', icon: 'tool', run: () => { setDensity(getDensity() === 'compact' ? 'comfort' : 'compact'); toast(getDensity() === 'compact' ? 'Tabele kompaktowe' : 'Tabele z wygodnymi odstępami'); } });
   if (canInstall()) out.push({ group: 'Akcje', label: 'Zainstaluj aplikację na tym urządzeniu', icon: 'install', run: () => promptInstall() });
   return out;
 }

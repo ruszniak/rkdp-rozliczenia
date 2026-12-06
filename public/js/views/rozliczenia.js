@@ -8,7 +8,6 @@ import { openMessage } from '../wiadomosc.js';
 import { celebrate } from '../efekty.js';
 import { sparkline } from '../wykres.js';
 import { loadMemberPrefs, saveMemberPrefs, settledHistory, lastPeriods } from '../data.js';
-import { setDensity } from '../motyw.js';
 
 const PREF_KEY = 'rkdp-rozliczenia-v2';
 const loadPrefs = () => { try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch { return {}; } };
@@ -935,13 +934,6 @@ export async function renderRozliczenia(main, params) {
         const rb = h('input', { type: 'radio', name: 'layout-mode', checked: l.mode === m });
         rb.addEventListener('change', () => setLayout({ mode: m }));
         return h('label', { class: 'check', style: chkStyle }, rb, title);
-      }),
-      h('div', { class: 'sep' }),
-      h('label', {}, 'Gęstość tabel (cała aplikacja)'),
-      [['comfort', 'Wygodna'], ['compact', 'Kompaktowa – więcej wierszy na ekranie']].map(([v, t]) => {
-        const rb = h('input', { type: 'radio', name: 'density', checked: (document.documentElement.dataset.density || 'comfort') === v });
-        rb.addEventListener('change', () => setDensity(v));
-        return h('label', { class: 'check', style: chkStyle }, rb, t);
       }),
       h('div', { class: 'row', style: { marginTop: '8px' } },
         h('button', { class: 'btn btn-ghost btn-sm', onclick: () => { setLayout({ ...DEFAULT_LAYOUT[prefs.area] }); closePop(); } }, 'Przywróć domyślny'),
