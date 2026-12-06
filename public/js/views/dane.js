@@ -9,7 +9,7 @@ const HELP = `Lista braków w danych aktywnych klientów RKDP:
 • Brak stawki – bez niej nie da się sprawdzić, czy faktura ma właściwą kwotę.
 • Brak e-maila – nie dojdzie faktura, informacja do klientów ani prośba o dokumenty.
 • Brak lub błędny NIP oraz ten sam NIP u kilku klientów – myli wyszukiwanie i kontrolę faktur.
-• Brak księgowej, formy księgowości albo umowy – klient „niczyj” albo bez podstawy współpracy.
+• Brak księgowej albo formy księgowości – klient „niczyj” albo bez ustawionych obowiązków.
 Kliknij nazwę klienta, uzupełnij dane i zapisz – pozycja zniknie z listy. Jeśli brak jest świadomy (np. klient bez stałej stawki), kliknij „Pomiń” – kontrola przestanie się pokazywać przy tym kliencie.`;
 
 const DOR = c => c.service_scope === 'doradztwo';
@@ -20,7 +20,6 @@ export const DATA_CHECKS = [
   ['dup', 'Ten sam NIP u kilku klientów', 'Zostaw jeden wpis albo popraw NIP przy właściwej firmie.', (c, X) => validNip(c.nip || '') && (X.byNip.get(cleanNip(c.nip)) || []).length > 1],
   ['acc', 'Brak przypisanej księgowej', 'Klient bez opiekuna – nikt nie widzi go w „Moich klientach”.', c => !DOR(c) && !c.accountant_id],
   ['form', 'Brak formy księgowości', 'Pełna księgowość, KPiR czy ryczałt – od tego zależą obowiązki w Rozliczeniach.', c => !DOR(c) && !c.bookkeeping],
-  ['contract', 'Brak podpisanej umowy', 'Zaznacz „Umowa podpisana” przy kliencie albo wyślij umowę do podpisu.', c => c.contract_signed !== true],
 ];
 
 const isActive = c => c.status === 'aktywny';
