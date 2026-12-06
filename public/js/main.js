@@ -11,10 +11,9 @@ import { initPanelLinks, closePanel } from './panel.js';
 import { initUpdates } from './update.js';
 import { initErrLog } from './errlog.js';
 
-// Podgląd nowego wyglądu (jasne menu, ciepłe tło, jedna czcionka, liczniki w menu, odliczanie terminów) – przełącznik w menu użytkownika (wersja demo i administrator)
-const uiV2 = (() => { try { return localStorage.getItem('rkdp_ui') === 'v2'; } catch { return false; } })();
-if (uiV2) document.documentElement.classList.add('ui-v2');
-const isDemoSite = location.pathname.startsWith('/demo');
+// wygląd 2026-12 – u wszystkich (klasa ui-v2 ustawiana też w theme.js, przed załadowaniem strony)
+const uiV2 = true;
+document.documentElement.classList.add('ui-v2');
 // liczniki przy pozycjach menu: zadania na Ciebie, nieprzeczytane rozmowy, braki danych klientów (odświeżane co najwyżej co minutę)
 let sideCnt = { t: 0, v: null };
 async function sideCounts(tries = 0) {
@@ -332,9 +331,6 @@ function layout(active) {
     const autoSw = h('button', { type: 'button', class: 'sn-item sn-opt', role: 'switch', 'aria-checked': String(sideMode() === 'auto'), title: 'Menu zwinięte do ikon – rozwija się po najechaniu myszką',
       onclick: () => { const on = sideMode() !== 'auto'; setSideMode(on ? 'auto' : 'open'); autoSw.setAttribute('aria-checked', String(on)); autoSw.blur(); } },
       h('span', { class: 'sn-ico sn-sw', 'aria-hidden': 'true' }), h('span', { class: 'sn-l' }, 'Zwijaj automatycznie'));
-    const v2Sw = isDemoSite || me.role === 'admin' ? h('button', { type: 'button', class: 'sn-item sn-opt', role: 'switch', 'aria-checked': String(uiV2), title: 'Podgląd nowego wyglądu: jasne menu, ciepłe tło, liczniki w menu, odliczanie terminów',
-      onclick: () => { try { localStorage.setItem('rkdp_ui', uiV2 ? 'v1' : 'v2'); } catch { /* */ } location.reload(); } },
-      h('span', { class: 'sn-ico sn-sw', 'aria-hidden': 'true' }), h('span', { class: 'sn-l' }, 'Nowy wygląd (podgląd)')) : null;
     const topBtn = h('button', { type: 'button', class: 'sn-item sn-opt', title: 'Wróć do menu w pasku u góry', onclick: () => setSideNav(false) },
       (() => { const i = h('span', { class: 'sn-ico', 'aria-hidden': 'true' }); i.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>'; return i; })(),
       h('span', { class: 'sn-l' }, 'Menu u góry'));
@@ -352,7 +348,7 @@ function layout(active) {
             h('div', { class: 'sn-menu-h' }, h('b', {}, me.full_name), h('span', { class: 'small muted' }, me.email)),
             lnk('#/profil', 'Mój profil i powiadomienia'),
             ...extra.map(x => lnk(x[0], short(x[1], x[2]))),
-            h('hr'), autoSw, v2Sw, topBtn, h('hr'),
+            h('hr'), autoSw, topBtn, h('hr'),
             h('button', { type: 'button', class: 'opt sn-out', onclick: () => { closePop(); logout(); } }, 'Wyloguj'))) },
           h('span', { class: 'avatar sn-av' }, ava(me)), h('span', { class: 'sn-l' }, me.full_name), (() => { const c = h('span', { class: 'sn-chev sn-l', 'aria-hidden': 'true' }); c.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5-5 5 5"/></svg>'; return c; })());
         return btn;

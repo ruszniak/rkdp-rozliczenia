@@ -3873,13 +3873,11 @@ html body .inf-actions .btn-ghost{border:1px solid var(--line-2)}
 }
 
 /* =====================================================================
-   NOWY WYGLĄD (podgląd, html.ui-v2): jasne menu w tonie tła, ciepła biel,
+   WYGLĄD 2026-12 (html.ui-v2, włączony u wszystkich): ciemna rama, ciepła biel treści,
    jedna czcionka (Inter) z lżejszymi nagłówkami, spokojne kafle,
    odliczanie terminów, liczniki w menu, statusy jako ikonka + słowo
    ===================================================================== */
 html.ui-v2:not([data-theme="dark"]){--bg:#FBFAF8;--panel:#F2F0EC;--soft:#F7F6F3;--line:#E4E1DA;--line-2:#D3CFC6}
-html.ui-v2.sidebar-on:not([data-theme="dark"]){--frame:#E4E0D7!important}
-html.ui-v2[data-theme="dark"]{--frame:#1B1B1C!important}
 html.ui-v2 body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif}
 html.ui-v2{--serif:'Inter',system-ui,sans-serif;--sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif}
 html.ui-v2 :is(h1,h2,h3,.tiles>.tile .num,.mj-head h1,.kl-head h1,.pl-head h2){font-family:'Inter',system-ui,sans-serif!important;letter-spacing:-.02em}
@@ -3887,29 +3885,6 @@ html.ui-v2 main h1,html.ui-v2 .mj-head h1,html.ui-v2 .kl-head h1{font-weight:600
 html.ui-v2 main>.page-head:first-child h1,html.ui-v2 main>a+.page-head h1{font-weight:600!important;font-size:clamp(24px,2.6vw,30px)!important}
 html.ui-v2 main h2,html.ui-v2 .pl-head h2{font-weight:600!important}
 html.ui-v2 .tiles>.tile .num{font-weight:600!important}
-
-/* 1. jasne menu boczne i górny pasek w tonie tła */
-@media (min-width:1100px){
-  html.ui-v2.sidebar-on:not([data-theme="dark"]):root body .side-nav{background:var(--frame)!important;border-right:0!important;color:var(--ink)}
-  html.ui-v2.sidebar-on:not([data-theme="dark"]):root body .site-header{background:var(--frame)!important;color:var(--ink)}
-  html.ui-v2.sidebar-on:not([data-theme="dark"]) .sn-gh{color:#8A8478}
-  html.ui-v2.sidebar-on:not([data-theme="dark"]) .sn-item{color:#2B2A27}
-  html.ui-v2.sidebar-on:not([data-theme="dark"]) .sn-item:not(.on) .sn-ico{color:#8A8478}
-  html.ui-v2.sidebar-on:not([data-theme="dark"]) .sn-item:hover{background:rgba(60,50,30,.07);color:#111}
-  html.ui-v2.sidebar-on:not([data-theme="dark"]) .sn-item.on{background:#FBFAF8;color:#111;box-shadow:0 1px 2px rgba(60,50,30,.12)}
-  html.ui-v2.sidebar-on:not([data-theme="dark"]) .sn-item.on .sn-ico{color:#111}
-  html.ui-v2.sidebar-on:not([data-theme="dark"]) .sn-mini{border-color:var(--line-2);color:#6B665C}
-  html.ui-v2.sidebar-on:not([data-theme="dark"]) .sn-mini:hover{color:#111}
-  html.ui-v2.sidebar-on:not([data-theme="dark"]) .sn-bottom{border-top-color:var(--line)}
-  html.ui-v2.sidebar-on:not([data-theme="dark"]) .side-nav .sn-sw{background:var(--line-2)}
-  html.ui-v2.sidebar-on:not([data-theme="dark"]) .side-nav .sn-logo img{filter:invert(1) brightness(.2)}
-  html.ui-v2.sidebar-on:not([data-theme="dark"]):root body .site-header .hdr-search{background:#fff!important;border:1px solid var(--line)!important;color:#6B665C!important}
-  html.ui-v2.sidebar-on:not([data-theme="dark"]):root body .site-header .hdr-search:hover{border-color:var(--line-2)!important;color:#111!important}
-  html.ui-v2.sidebar-on:not([data-theme="dark"]):root body .site-header .hdr-search kbd{border-color:var(--line)!important;color:#8A8478!important}
-  html.ui-v2.sidebar-on:not([data-theme="dark"]):root body .site-header :is(.hdr-icon,.ob-link){background:transparent!important;color:#3A3833!important;border-color:transparent!important}
-  html.ui-v2.sidebar-on:not([data-theme="dark"]):root body .site-header :is(.hdr-icon,.ob-link):hover{background:rgba(60,50,30,.07)!important}
-  html.ui-v2.sidebar-on:not([data-theme="dark"]):root body .site-header .avatar{background:#2B2A27;color:#fff}
-}
 
 /* 4. spokojne kafle w Rozliczeniach: bez ciemnego kafla, pierścienia i kolorowych ikon; kolor tylko dla liczby, która wymaga reakcji */
 html.ui-v2 .tiles-bento>.tile-hero{background:var(--card)!important;border:1px solid var(--line)!important;color:var(--ink);box-shadow:none!important}
@@ -3941,10 +3916,8 @@ html.ui-v2 .tq-due{display:flex;justify-content:flex-end}
 .sn-cnt{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:6px;font-size:11.5px;font-weight:600;line-height:20px;text-align:center;background:var(--panel);color:var(--muted);font-variant-numeric:tabular-nums}
 .sn-cnt.hot{background:#2B2A27;color:#fff}
 @media (min-width:1100px){
-  html.ui-v2.sidebar-on:not([data-theme="dark"]) .sn-cnt{background:rgba(60,50,30,.08);color:#5E594F}
-  html.ui-v2.sidebar-on:not([data-theme="dark"]) .sn-cnt.hot{background:#2B2A27;color:#fff}
-  html.ui-v2.sidebar-on[data-theme="dark"] .sn-cnt{background:rgba(255,255,255,.08);color:#C4C7C5}
-  html.ui-v2.sidebar-on[data-theme="dark"] .sn-cnt.hot{background:#E3E3E3;color:#131314}
+  html.sidebar-on .side-nav .sn-cnt{background:rgba(255,255,255,.1);color:#C9CDD4}
+  html.sidebar-on .side-nav .sn-cnt.hot{background:#D9B98E;color:#111}
   html.sidebar-on.side-mini .sn-cnt{display:none}
 }
 

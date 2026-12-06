@@ -7,4 +7,6 @@
   var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', t === 'dark' ? '#1F1F1F' : '#F6F6F7');
   // tabele zwarte – u wszystkich, bez przełącznika
   document.documentElement.setAttribute('data-density', 'compact');
+  // wygląd 2026-12: ciepła biel, lżejsze nagłówki, odliczanie terminów, liczniki w menu
+  document.documentElement.classList.add('ui-v2');
 })();
