@@ -7,7 +7,7 @@ import { LEGAL_FORM, BOOKKEEPING, SERVICE_SCOPE, PIT_FORM, ADVANCES, CIT_ADVANCE
   STATUS, FIELD_LABELS, isCompany, isPartnership } from '../dict.js';
 import { completeness } from './klienci.js';
 import { LEGAL_SHORT } from '../dict.js';
-import { nipLookupBar, mergeNipData } from '../nip.js';
+import { nipLookupBar, mergeNipData, cleanNip } from '../nip.js';
 import { dokumentyDialog } from '../rkdp/docs.js';
 import { threadCard } from '../watek.js';
 import { zusCard, showsZus } from '../zus.js';
@@ -296,6 +296,12 @@ export async function renderKlient(main, id) {
     const patch = {};
     const locked = canEditClients() ? [] : ['accountant_id', 'hr_id'];
     for (const k of Object.keys(draft)) if (!['id', 'created_at', 'updated_at', ...locked].includes(k) && draft[k] !== c[k]) patch[k] = draft[k];
+    // ten sam NIP u innego klienta – ostrzeżenie przed zapisem
+    if (patch.nip && cleanNip(patch.nip).length === 10) {
+      const { data: same } = await sb.from('clients').select('id,name,nip,status').neq('id', id);
+      const dup = (same || []).filter(o => cleanNip(o.nip) === cleanNip(patch.nip));
+      if (dup.length && !confirm(`Ten NIP ma już w bazie: ${dup.map(o => o.name + (o.status !== 'aktywny' ? ` (${o.status})` : '')).join(', ')}.\n\nZapisać mimo to?`)) { saveBtn.disabled = false; saveInfo.textContent = ''; return; }
+    }
     try {
       if (Object.keys(patch).length) {
         const { data: upd, error: e } = await sb.from('clients').update(patch).eq('id', id).select('id');

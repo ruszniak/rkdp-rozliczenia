@@ -4,7 +4,7 @@ import { h } from './ui.js';
 import { sb } from './store.js';
 
 const KINDS = { mail: 'E-maile', sign: 'Podpisy', file: 'Pliki', meet: 'Spotkania', offer: 'Oferty', doc: 'Umowy i zlecenia', matter: 'Sprawy' };
-const DOT = { mail: '#2563EB', sign: '#7A5A37', file: '#6B7280', meet: '#0E9F6E', offer: '#C27803', doc: '#7E3AF2', matter: '#E02424' };
+const DOT = { mail: 'var(--accent)', sign: '#7A5A37', file: '#6B7280', meet: '#0E9F6E', offer: '#C27803', doc: '#7E3AF2', matter: '#E02424' };
 const SIGN = { wyslano: 'czeka na podpis', podpisano: 'podpisano', anulowano: 'anulowano' };
 const MEET = { confirmed: 'umówione', cancelled: 'odwołane' };
 const OFFER = { projekt: 'projekt', wyslana: 'wysłana', zaakceptowana: 'zaakceptowana', odrzucona: 'odrzucona' };

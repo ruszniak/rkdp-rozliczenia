@@ -22,7 +22,7 @@
   const daysAgo = (n, h = 10) => { const d = new Date(); d.setDate(d.getDate() - n); d.setHours(h, (n * 7) % 60, 0, 0); return d.toISOString(); };
   const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
   const per = k => { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`; };
-  const nip = n => { const b = String(7770000000 + n * 104729).slice(0, 9); const w = [6, 5, 7, 2, 3, 4, 5, 6, 7]; let s = 0; for (let k = 0; k < 9; k++) s += +b[k] * w[k]; const c = s % 11; return c === 10 ? nip(n + 1) : b + c; };
+  const nip = n => { const b = String(7770000000 + n * 104729).slice(0, 9); const w = [6, 5, 7, 2, 3, 4, 5, 6, 7]; let s = 0; for (let k = 0; k < 9; k++) s += +b[k] * w[k]; const c = s % 11; return c === 10 ? nip(n + 1000) : b + c; };
 
   // ---- zespół (fikcyjny) ----
   const T = [
@@ -79,6 +79,8 @@
     });
   }
   clients.forEach(c => { if (c.bookkeeping === 'ryczalt') c.pit_form = 'ryczalt'; if (c.pit_form === 'ryczalt') { c.bookkeeping = 'ryczalt'; c.ryczalt_rates = pick(['8,5%', '12%', '15%', '3%']); } });
+  // kilka braków do panelu „Dane do uzupełnienia”
+  [[1, 'monthly_fee', null], [6, 'monthly_fee', null], [7, 'contract_signed', false], [8, 'nip', '7771234567']].forEach(([i, k, v]) => { if (clients[i]) clients[i][k] = v; });
   const act = clients.filter(c => c.status === 'aktywny');
 
   // ---- kratki rozliczeń: 7 miesięcy ----

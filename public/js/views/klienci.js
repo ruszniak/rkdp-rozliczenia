@@ -297,6 +297,10 @@ export async function renderKlienci(main) {
           else { const n = prompt('Nie znaleziono tego NIP w wykazie VAT. Podaj nazwę klienta:'); if (!n?.trim()) return; row = { name: n.trim(), nip: cleanNip(val) }; }
         } catch (e) { return fail(e); }
       }
+      if (row.nip) {
+        const same = clients.find(c => cleanNip(c.nip) === cleanNip(row.nip));
+        if (same) { if (confirm(`Klient z tym NIP już jest w bazie: ${same.name}${same.status !== 'aktywny' ? ` (${same.status})` : ''}.\n\nOtworzyć jego kartę zamiast dodawać nowego?`)) { location.hash = `#/klient/${same.id}`; return; } }
+      }
       const { data, error } = await sb.from('clients').insert(row).select('id').single();
       if (error) return fail(error);
       location.hash = `#/klient/${data.id}`;

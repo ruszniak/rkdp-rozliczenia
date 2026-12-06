@@ -101,7 +101,7 @@ async function loadAll() {
   return data || [];
 }
 
-const ST_COLOR = { nowe: '#9CA3AF', w_toku: '#2563EB', pytanie: '#6B4FC4', zgloszone: '#D08A00', zaakceptowane: '#2E9E5B', anulowane: '#A1A1AA' };
+const ST_COLOR = { nowe: '#9CA3AF', w_toku: 'var(--accent)', pytanie: '#6B4FC4', zgloszone: '#D08A00', zaakceptowane: '#2E9E5B', anulowane: '#A1A1AA' };
 // karta zadania – ten sam wygląd co w „Moich sprawach”
 function row(z, onOpen) {
   const st = stepsOf(z), done = st.filter(s => s.done).length, me = state.me.id;

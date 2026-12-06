@@ -6,7 +6,7 @@ import { renderLogin } from './views/login.js';
 import { TERMS_VERSION } from './regulamin.js';
 import { registerSW, isStandalone, isIOS } from './push.js';
 import { openCmdk, initShortcuts } from './cmdk.js';
-import { getTheme, toggleTheme, onThemeChange, ICON_MOON, ICON_SUN } from './motyw.js';
+import { getTheme, toggleTheme, onThemeChange, ICON_MOON, ICON_SUN, getDensity, setDensity } from './motyw.js';
 import { initPanelLinks, closePanel } from './panel.js';
 import { initUpdates } from './update.js';
 import { initErrLog } from './errlog.js';
@@ -75,7 +75,7 @@ const MODULES = {
     // RKDP = pełna aplikacja (rozliczenia + doradztwo); M2 TAX to dodatek – jego klienci są w Klientach (przełącznik), sprawy w Sprawach
     tabs: [['#/pulpit', 'Pulpit', 'pulpit'], ['#/rozliczenia', 'Rozliczenia', 'rozliczenia'], ['#/klienci', 'Klienci', 'klienci'], ['#/doradztwo/sprawy', 'Sprawy', 'm2:sprawy']],
     // „Więcej” – rzadziej używane miejsca (też w wyszukiwarce Ctrl K)
-    more: [['#/doradztwo/zadania', 'Zadania zespołu', 'm2:zadania'], ['#/spotkania', 'Spotkania i grafik przyjęć', 'spotkania'], ['#/rozmowy', 'Rozmowy – wszystkie wątki o klientach', 'rozmowy'], ['#/dokumenty', 'Dokumenty i narzędzia (JPK, sprawozdania, wzory, kalkulator)', 'sprawozdania'], ['#/terminy', 'Kalendarz obowiązków', 'terminy'],
+    more: [['#/doradztwo/zadania', 'Zadania zespołu', 'm2:zadania'], ['#/spotkania', 'Spotkania i grafik przyjęć', 'spotkania'], ['#/rozmowy', 'Rozmowy – wszystkie wątki o klientach', 'rozmowy'], ['#/dokumenty', 'Dokumenty i narzędzia (JPK, sprawozdania, wzory, kalkulator)', 'sprawozdania'], ['#/terminy', 'Kalendarz obowiązków', 'terminy'], ['#/dane', 'Dane klientów do uzupełnienia', 'dane'],
       ['#/zamkniecie-roku', 'Zamknięcie roku', 'rok'], ['#/informacje', 'Informacja do klientów (e-mail zbiorczy)', 'informacje'], ['#/oferty', 'Oferty', 'oferty'], ['#/aml', 'AML – weryfikacja klientów', 'aml'],
       ['#/doradztwo/dokumenty', 'Pisma procesowe – wzory (RKDP i M2 TAX)', 'm2:dokumenty'], ['#/obecnosc/urlopy', 'Urlopy – wnioski urlopowe', 'urlopy'], ['#/czas', 'Czas pracy i rentowność', 'm2:czas', 'admin'],
       ['#/raport', 'Raport miesięczny', 'raport', 'admin'], ['#/koszty', 'Koszt księgowych (tylko Ty)', 'koszty', 'admin'], ['#/zespol', 'Zespół i ustawienia', 'zespol', 'admin'], ['#/bledy', 'Dziennik błędów aplikacji', 'bledy', 'admin'], ['/pomoc/', 'Pomoc i instrukcje', 'pomoc'], ['/zainstaluj/', 'Zainstaluj rdp.app na telefonie', 'zainstaluj'], ['#/o-aplikacji', 'O aplikacji i RODO', 'oaplikacji'], ['#/', 'Wyloguj się', 'logout']] },
@@ -114,10 +114,11 @@ const I = {
   info: duo('M12 21a9 9 0 100-18 9 9 0 000 18z', 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 11v6M12 7.5v.5'),
   profil: duo('M4 21c0-4 3.6-7 8-7s8 3 8 7z', 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.6-7 8-7s8 3 8 7'),
   motyw: duo('M12 3a9 9 0 109 9 7 7 0 01-9-9z', 'M12 3a9 9 0 109 9 7 7 0 01-9-9z'),
+  dane: duo('M5 3h10l4 4v14H5z', 'M5 3h10l4 4v14H5zM15 3v4h4M8.5 11h7M8.5 15h4M17 16.5v.5M17 13v2'),
 };
 const TAB_ICONS = {
   navcfg: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
-  moje: I.zlecenia, more: I.wiecej, rozmowy: I.rozmowy, pulpit: I.pulpit, rozliczenia: I.rozliczenia, klienci: I.klienci,
+  dane: I.dane, moje: I.zlecenia, more: I.wiecej, rozmowy: I.rozmowy, pulpit: I.pulpit, rozliczenia: I.rozliczenia, klienci: I.klienci,
   zgloszenia: I.skrzynka, sprawozdania: I.dokumenty, zespol: I.zespol, 'm2:': I.pulpit, 'm2:sprawy': I.dokumenty, 'm2:klienci': I.klienci,
   'm2:kalendarz': I.terminy, 'm2:zlecenia': I.zlecenia, 'm2:oferty': I.notatki, 'm2:zadania': I.zlecenia, 'm2:zgloszenia': I.skrzynka, 'm2:spotkania': I.zegar, 'm2:dokumenty': I.dokumenty,
   jpk: I.jpk, logout: I.wyloguj, default: I.info,
@@ -272,11 +273,11 @@ function layout(active) {
       ['', ['pulpit', 'm2:']],
       ['Praca', ['rozliczenia', 'klienci', 'm2:klienci', 'm2:sprawy', 'm2:zadania', 'spotkania', 'rozmowy']],
       ['Dokumenty', ['sprawozdania', 'm2:dokumenty', 'm2:zlecenia', 'm2:oferty', 'oferty', 'informacje']],
-      ['Terminy i kontrola', ['terminy', 'rok', 'aml']],
+      ['Terminy i kontrola', ['terminy', 'rok', 'aml', 'dane']],
       ['Zarządzanie', ['urlopy', 'm2:czas', 'raport', 'koszty', 'zespol', 'bledy'], true],
     ];
     const BOTTOM = ['pomoc', 'zainstaluj', 'oaplikacji'];
-    const SHORT = { bledy: 'Dziennik błędów', 'm2:zadania': 'Zadania', zainstaluj: 'Aplikacja na telefon', spotkania: 'Spotkania', 'm2:dokumenty': 'Pisma procesowe', sprawozdania: 'Dokumenty', 'm2:czas': 'Czas pracy', informacje: 'Informacje do klientów', terminy: 'Kalendarz obowiązków', raport: 'Raport miesięczny', koszty: 'Koszt księgowych', zespol: 'Zespół i ustawienia' };
+    const SHORT = { dane: 'Dane do uzupełnienia', bledy: 'Dziennik błędów', 'm2:zadania': 'Zadania', zainstaluj: 'Aplikacja na telefon', spotkania: 'Spotkania', 'm2:dokumenty': 'Pisma procesowe', sprawozdania: 'Dokumenty', 'm2:czas': 'Czas pracy', informacje: 'Informacje do klientów', terminy: 'Kalendarz obowiązków', raport: 'Raport miesięczny', koszty: 'Koszt księgowych', zespol: 'Zespół i ustawienia' };
     const short = (l, k) => SHORT[k] || l.split(/ – | \(/)[0];
     const item = ([href, label, key]) => {
       const ico = h('span', { class: 'sn-ico', 'aria-hidden': 'true' }); ico.innerHTML = TAB_ICONS[key] || TAB_ICONS.default;
@@ -304,6 +305,9 @@ function layout(active) {
     const autoSw = h('button', { type: 'button', class: 'sn-item sn-opt', role: 'switch', 'aria-checked': String(sideMode() === 'auto'), title: 'Menu zwinięte do ikon – rozwija się po najechaniu myszką',
       onclick: () => { const on = sideMode() !== 'auto'; setSideMode(on ? 'auto' : 'open'); autoSw.setAttribute('aria-checked', String(on)); autoSw.blur(); } },
       h('span', { class: 'sn-ico sn-sw', 'aria-hidden': 'true' }), h('span', { class: 'sn-l' }, 'Zwijaj automatycznie'));
+    const denseSw = h('button', { type: 'button', class: 'sn-item sn-opt', role: 'switch', 'aria-checked': String(getDensity() === 'compact'), title: 'Mniejsze odstępy w tabelach i listach – więcej wierszy na ekranie',
+      onclick: () => { const on = getDensity() !== 'compact'; setDensity(on ? 'compact' : 'comfort'); denseSw.setAttribute('aria-checked', String(on)); denseSw.blur(); } },
+      h('span', { class: 'sn-ico sn-sw', 'aria-hidden': 'true' }), h('span', { class: 'sn-l' }, 'Tabele zwarte'));
     const topBtn = h('button', { type: 'button', class: 'sn-item sn-opt', title: 'Wróć do menu w pasku u góry', onclick: () => setSideNav(false) },
       (() => { const i = h('span', { class: 'sn-ico', 'aria-hidden': 'true' }); i.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>'; return i; })(),
       h('span', { class: 'sn-l' }, 'Menu u góry'));
@@ -321,7 +325,7 @@ function layout(active) {
             h('div', { class: 'sn-menu-h' }, h('b', {}, me.full_name), h('span', { class: 'small muted' }, me.email)),
             lnk('#/profil', 'Mój profil i powiadomienia'),
             ...extra.map(x => lnk(x[0], short(x[1], x[2]))),
-            h('hr'), autoSw, topBtn, h('hr'),
+            h('hr'), autoSw, denseSw, topBtn, h('hr'),
             h('button', { type: 'button', class: 'opt sn-out', onclick: () => { closePop(); logout(); } }, 'Wyloguj'))) },
           h('span', { class: 'avatar sn-av' }, ava(me)), h('span', { class: 'sn-l' }, me.full_name), (() => { const c = h('span', { class: 'sn-chev sn-l', 'aria-hidden': 'true' }); c.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5-5 5 5"/></svg>'; return c; })());
         return btn;
@@ -482,6 +486,7 @@ async function route(opts = {}) {
     if (view === 'obecnosc') c = await renderObecnosc(layout(parts[1] === 'urlopy' ? 'urlopy' : m2only ? 'm2:obecnosc' : 'obecnosc'), parts[1], params);
     else if (view === 'regulamin') c = await renderRegulamin(layout('regulamin'));
     else if (view === 'o-aplikacji') { const m = await import('./views/oaplikacji.js'); c = await m.renderOAplikacji(layout('oaplikacji'), parts[1]); }
+    else if (view === 'dane') { const m = await import('./views/dane.js'); c = await m.renderDane(layout('dane')); }
     else if (view === 'bledy' && state.me.role === 'admin') { const m = await import('./views/bledy.js'); c = await m.renderBledy(layout('zespol')); }
     else if (view === 'wiecej') { const m2 = m2only; renderWiecej(layout(m2 ? 'm2:wiecej' : 'wiecej')); }
     else if (view === 'profil') c = await renderProfil(layout(m2only ? 'm2:profil' : 'profil'));
