@@ -3931,3 +3931,4 @@ html.ui-v2 main :is(.pill,.aml-st,.tk-st):not(.firm-tag)::before{content:"";widt
 .g-login{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;font-weight:600}
 .g-login .g-ic{display:inline-flex}
 .g-or{margin:-2px 0 0;text-align:center}
+.login-box [hidden],.login-box[hidden]{display:none!important}

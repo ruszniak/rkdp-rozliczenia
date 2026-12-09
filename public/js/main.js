@@ -614,7 +614,7 @@ async function start() {
     if (error || !st?.verified) {
       state.session = null;
       await sb.auth.signOut({ scope: 'local' });
-      renderLogin(app, reason || (st?.member ? 'Sesja wygasła albo wymaga ponownego logowania hasłem i kodem.' : ''));
+      renderLogin(app, reason || (st?.member ? 'Sesja wygasła – zaloguj się ponownie.' : ''));
       return;
     }
     idleMinutes = st.idle_minutes;
