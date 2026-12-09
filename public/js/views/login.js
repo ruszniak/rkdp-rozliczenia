@@ -128,8 +128,17 @@ export async function renderLogin(app, initialError = '') {
     const orTxt = lk ? h('p', { class: 'small muted fid-or' }, `${lk.email} · albo e-mail i hasło:`) : null;
     if (lk) email = email || lk.email;
     if (lk) mail.value = email;
+    // logowanie kontem Google (Workspace) – bez hasła i kodu; pokazywane, gdy jest włączone w ustawieniach
+    const gBtn = h('button', { class: 'btn btn-outline g-login', type: 'button', hidden: true, onclick: async () => {
+      gBtn.disabled = true; errBox.textContent = '';
+      try { sessionStorage.setItem('rkdp_google', '1'); } catch { /* */ }
+      const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/', queryParams: { prompt: 'select_account' } } });
+      if (error) { gBtn.disabled = false; errBox.textContent = plError(error); }
+    } }, h('span', { class: 'g-ic', 'aria-hidden': 'true', html: '<svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>' }), 'Zaloguj się kontem Google');
+    const gOr = h('p', { class: 'small muted g-or', hidden: true }, 'albo e-mail i hasło:');
+    sb.rpc('login_options').then(({ data }) => { if (data?.google) { gBtn.hidden = false; gOr.hidden = false; } }, () => {});
     put(box, ...head('rdp.app', 'Zaloguj się', lk ? 'Bez hasła i kodu – telefon sprawdzi, że to Ty.' : 'Podaj służbowy e-mail i hasło. Potem wyślemy kod na e-mail (chyba że ta przeglądarka jest zapamiętana).'),
-      bio, orTxt, form, errBox,
+      bio, orTxt, lk ? null : gBtn, lk ? null : gOr, form, errBox,
       linkBtn('Pierwsze logowanie / ustaw nowe hasło', stepSetupEmail));
     if (!lk) (email ? pass : mail).focus();
   }

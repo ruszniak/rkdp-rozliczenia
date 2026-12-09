@@ -3926,3 +3926,8 @@ html.ui-v2 .tq-due{display:flex;justify-content:flex-end}
 .st-tag .st-ic{width:16px;height:16px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;color:#fff;flex:none}
 html.ui-v2 main :is(.pill,.aml-st,.tk-st):not(.firm-tag){background:none!important;border:0!important;padding:0!important;box-shadow:none!important;display:inline-flex;align-items:center;gap:6px;font-weight:600}
 html.ui-v2 main :is(.pill,.aml-st,.tk-st):not(.firm-tag)::before{content:"";width:8px;height:8px;border-radius:3px;background:currentColor;flex:none}
+
+/* logowanie kontem Google */
+.g-login{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;font-weight:600}
+.g-login .g-ic{display:inline-flex}
+.g-or{margin:-2px 0 0;text-align:center}

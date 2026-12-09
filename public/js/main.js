@@ -81,7 +81,7 @@ const prefetchViews = () => {
   };
   if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 3000 }); else setTimeout(go, 1500);
 };
-import { logout as endSession, startIdleWatch, takeLogoutReason } from './session.js';
+import { logout as endSession, startIdleWatch, takeLogoutReason, markActive } from './session.js';
 import { openPop, closePop } from './pop.js';
 
 const app = document.getElementById('app');
@@ -409,7 +409,8 @@ async function loadContext() {
   state.allMembers = members;
   state.members = members.filter(m => (m.modules || ['rozliczenia']).some(x => x === 'rozliczenia' || x === 'doradztwo'));
   state.taskTypes = tasks;
-  state.me = members.find(m => m.email === email && m.active) || null;
+  // logowanie Google: konto Google może mieć inny adres (np. @ruszniak.io zamiast @rkdp.pl)
+  state.me = members.find(m => m.active && (m.email === email || m.google_email === email)) || null;
 }
 
 // ---------- przełączanie widoków bez „pustej strony” ----------
@@ -579,6 +580,23 @@ async function start() {
   // publiczny podgląd wyniku (link dla klienta) – bez logowania
   if (/^#\/wynik\/[\w-]{20,}/.test(location.hash)) { const m = await import('./udostepnij.js'); return m.renderShared(app, location.hash.split('/')[2].split('?')[0]); }
   const reason = takeLogoutReason();
+  // powrót z logowania Google: ?code=… → sesja → potwierdzenie w bazie (Google sprawdził hasło i weryfikację dwuetapową)
+  const q = new URLSearchParams(location.search);
+  if (q.has('code') || q.has('error_description')) {
+    let fromGoogle = false; try { fromGoogle = sessionStorage.getItem('rkdp_google') === '1'; sessionStorage.removeItem('rkdp_google'); } catch { /* */ }
+    const code = q.get('code'), errd = q.get('error_description');
+    history.replaceState(null, '', location.pathname + (location.hash && location.hash !== '#' ? location.hash : '#/rozliczenia'));
+    if (errd || !fromGoogle) { renderLogin(app, errd ? 'Logowanie Google nie powiodło się: ' + errd : ''); return; }
+    const { error } = await sb.auth.exchangeCodeForSession(code);
+    if (error) { renderLogin(app, 'Logowanie Google nie powiodło się – spróbuj ponownie.'); return; }
+    const { error: e2 } = await sb.rpc('auth_google_step', { p_app: false });
+    if (e2) {
+      await sb.auth.signOut({ scope: 'local' });
+      renderLogin(app, /nie ma dostępu/.test(e2.message || '') ? 'To konto Google nie ma dostępu do aplikacji. Zaloguj się kontem, które ma przypisany administrator, albo e-mailem i hasłem.' : (e2.message || 'Logowanie Google nie powiodło się.'));
+      return;
+    }
+    markActive();
+  }
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { renderLogin(app, reason); return; }
   // nowe logowanie (hasło + kod): baza musi potwierdzić, że sesja przeszła oba kroki i nie wygasła

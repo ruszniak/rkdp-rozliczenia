@@ -10,7 +10,8 @@ import { cachedFetch } from './cache.js';
 export { setStaleHandler, invalidateCache, cacheableRoute, autoRefreshRoute } from './cache.js';
 
 export const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  // pkce: powrót z logowania Google przychodzi jako ?code=… (adres z # zostaje dla widoków aplikacji)
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' },
   global: { fetch: cachedFetch },
 });
 
