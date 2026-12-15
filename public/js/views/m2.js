@@ -269,7 +269,7 @@ async function viewDashboard(main, params) {
   renderList();
   // ten sam układ co pulpit RKDP: kalendarz z prawej, u góry „Zadania zespołu” i „Terminy i pytania”, niżej – doradztwo M2 TAX
   main.replaceChildren(
-    h('div', { class: 'page-head' },
+    h('div', { class: 'page-head pl-hero' },
       h('div', {}, h('p', { class: 'eyebrow' }, new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })),
         h('h1', { style: { marginTop: '6px' } }, `Dzień dobry, ${state.me.short_name || (state.me.full_name || '').split(' ')[0]}`))),
     h('div', { class: 'pl-grid' },

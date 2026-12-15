@@ -3932,3 +3932,112 @@ html.ui-v2 main :is(.pill,.aml-st,.tk-st):not(.firm-tag)::before{content:"";widt
 .g-login .g-ic{display:inline-flex}
 .g-or{margin:-2px 0 0;text-align:center}
 .login-box [hidden],.login-box[hidden]{display:none!important}
+
+/* =====================================================================
+   MOTYW CIEMNY 2026-12 – w stylu e-Urzędu Skarbowego:
+   neutralna czerń (bez granatu), ciemne karty, pastelowy błękit jako akcent,
+   przyciski „pigułki”, Poppins, błękitny pas powitania na pulpicie
+   ===================================================================== */
+@font-face{font-family:'Poppins';src:url('/fonts/poppins/Poppins-Regular.woff') format('woff');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Poppins';src:url('/fonts/poppins/Poppins-Medium.woff') format('woff');font-weight:500 600;font-style:normal;font-display:swap}
+@font-face{font-family:'Poppins';src:url('/fonts/poppins/Poppins-Bold.woff') format('woff');font-weight:700 900;font-style:normal;font-display:swap}
+html.ui-v2[data-theme="dark"]{
+  --bg:#1E1E1E; --panel:#2E2E2E; --card:#262626; --soft:#232323; --line:#363636; --line-2:#464646;
+  --ink:#F2F2F2; --text:#D4D4D4; --muted:#A6A6A6; --label:#9A9A9A;
+  --accent:#8DB4E2; --accent-dark:#B7D0EF; --accent-soft:#2A3542; --on-accent:#10233A;
+  --bronze:#8DB4E2; --bronze-dark:#B7D0EF; --gold:#8DB4E2; --gold-soft:#2A3542; --dark:#8DB4E2; --on-dark:#10233A;
+  --warn:#E58C8C; --warn-bg:#3B2526; --ok:#86C9A0; --ok-bg:#20322A;
+  --sk:#2C2C2C; --shadow:none;
+  --serif:'Poppins',system-ui,sans-serif; --sans:'Poppins',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+html.ui-v2[data-theme="dark"] body{font-family:'Poppins',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg)}
+html.ui-v2[data-theme="dark"] :is(h1,h2,h3,.tiles>.tile .num,.mj-head h1,.kl-head h1,.pl-head h2){font-family:'Poppins',system-ui,sans-serif!important;letter-spacing:-.01em}
+html.ui-v2[data-theme="dark"] main h1,html.ui-v2[data-theme="dark"] main h2{font-weight:500!important}
+
+/* rama: menu po lewej i górny pasek – czerń o ton ciemniejsza od treści */
+html.ui-v2.sidebar-on[data-theme="dark"]{--frame:#161616}
+html.ui-v2[data-theme="dark"] .site-header{background:#161616}
+@media (min-width:1100px){
+  html.ui-v2.sidebar-on[data-theme="dark"] .sn-item{color:#E2E2E2}
+  html.ui-v2.sidebar-on[data-theme="dark"] .sn-item:not(.on) .sn-ico{color:#9A9A9A}
+  html.ui-v2.sidebar-on[data-theme="dark"] .sn-item.on{background:rgba(141,180,226,.14);color:#B7D0EF;box-shadow:none;font-weight:600}
+  html.ui-v2.sidebar-on[data-theme="dark"] .sn-item.on .sn-ico{color:#8DB4E2}
+  html.ui-v2.sidebar-on[data-theme="dark"] .sn-gh{color:#8A8A8A}
+  html.ui-v2.sidebar-on[data-theme="dark"] .side-nav .sn-cnt{background:rgba(255,255,255,.09);color:#CFCFCF}
+  html.ui-v2.sidebar-on[data-theme="dark"] .side-nav .sn-cnt.hot{background:#8DB4E2;color:#10233A}
+  html.ui-v2.sidebar-on[data-theme="dark"] .sn-opt[aria-checked="true"] .sn-sw{background:#8DB4E2}
+}
+
+/* przyciski: pigułki; główny – błękitny z ciemnym tekstem, pozostałe – obrys */
+html.ui-v2[data-theme="dark"] main .btn,html.ui-v2[data-theme="dark"] .modal .btn,html.ui-v2[data-theme="dark"] .tq-act{border-radius:999px!important}
+html.ui-v2[data-theme="dark"] .btn-primary,html.ui-v2[data-theme="dark"] .tq-act.ok{background:#8DB4E2!important;border-color:#8DB4E2!important;color:#10233A!important}
+html.ui-v2[data-theme="dark"] .btn-primary:hover,html.ui-v2[data-theme="dark"] .tq-act.ok:hover{background:#A6C5EA!important;border-color:#A6C5EA!important;color:#10233A!important;opacity:1}
+html.ui-v2[data-theme="dark"] :is(.btn-outline,.tq-act:not(.ok)){background:transparent!important;border:1px solid #6A6A6A!important;color:#F2F2F2!important}
+html.ui-v2[data-theme="dark"] :is(.btn-outline,.tq-act:not(.ok)):hover{border-color:#8DB4E2!important;color:#B7D0EF!important;background:rgba(141,180,226,.08)!important}
+html.ui-v2[data-theme="dark"] .btn-ghost{color:#8DB4E2}
+html.ui-v2[data-theme="dark"] :is(.tabs button,.tabs a){border-radius:999px}
+html.ui-v2[data-theme="dark"] :is(.tabs button.on,.tabs a.on),html.ui-v2[data-theme="dark"] main>.page-head:first-child .tabs button.on{background:rgba(141,180,226,.16)!important;color:#B7D0EF!important;box-shadow:inset 0 0 0 1px rgba(141,180,226,.45)!important}
+html.ui-v2[data-theme="dark"] .tabs button .n{background:rgba(255,255,255,.08);color:#CFCFCF}
+html.ui-v2[data-theme="dark"] .tabs button.on .n{background:#8DB4E2;color:#10233A}
+html.ui-v2[data-theme="dark"] :is(.chip,.firm-chips button){border-radius:999px}
+html.ui-v2[data-theme="dark"] :is(.chip.on,.firm-chips button.on){background:rgba(141,180,226,.16)!important;color:#B7D0EF!important;border-color:rgba(141,180,226,.45)!important}
+html.ui-v2[data-theme="dark"] main h1{font-weight:600!important}
+html.ui-v2[data-theme="dark"] :is(.tq-pp.on){border-color:#8DB4E2;box-shadow:inset 0 0 0 1px #8DB4E2}
+
+/* pola formularzy i karty */
+html.ui-v2[data-theme="dark"] :is(.input,.select,textarea,select,input[type=text],input[type=search],input[type=date],input[type=email],input[type=number]){background:#1E1E1E;border-color:#464646;color:var(--ink)}
+html.ui-v2[data-theme="dark"] :is(.input,.select,textarea,select,input):focus{border-color:#8DB4E2;outline:none;box-shadow:0 0 0 3px rgba(141,180,226,.22)}
+html.ui-v2[data-theme="dark"] :is(.card,.tq-box,.grid-wrap){border-color:#363636}
+html.ui-v2[data-theme="dark"] .tq-sh{background:#2B2B2B}
+html.ui-v2[data-theme="dark"] .tq-row:hover{background:#2C2C2C}
+html.ui-v2[data-theme="dark"] .tq-row.is-new{background:rgba(141,180,226,.06)}
+html.ui-v2[data-theme="dark"] :is(.tq-av,.tq-ppav){background:#3A3A3A;color:#EDEDED}
+html.ui-v2[data-theme="dark"] .grid thead th{background:#2B2B2B}
+html.ui-v2[data-theme="dark"] :focus-visible{outline-color:#8DB4E2}
+html.ui-v2[data-theme="dark"] main a.link,html.ui-v2[data-theme="dark"] main .link{color:#8DB4E2}
+
+/* okrągłe przyciski-ikony w pasku u góry: ciemne koło, błękitna ikona */
+html.ui-v2[data-theme="dark"] .hdr-icon{background:#2E2E2E!important;color:#8DB4E2!important;border-color:transparent!important}
+html.ui-v2[data-theme="dark"] .hdr-icon:hover{background:#3A3A3A!important}
+html.ui-v2[data-theme="dark"] .avatar{background:#8DB4E2;color:#10233A}
+
+/* pulpit: błękitny pas powitania (jak „Witaj” w e-Urzędzie) */
+html.ui-v2[data-theme="dark"] main>.page-head.pl-hero{background:#8DB4E2!important;border:0!important;border-radius:16px;padding:26px 30px!important;color:#10233A;margin-bottom:24px}
+html.ui-v2[data-theme="dark"] main>.page-head.pl-hero :is(h1,.eyebrow,.sub){color:#10233A!important}
+html.ui-v2[data-theme="dark"] main>.page-head.pl-hero .eyebrow{opacity:.75;font-weight:500}
+html.ui-v2[data-theme="dark"] main>.page-head.pl-hero h1{font-size:clamp(26px,2.8vw,34px)!important;font-weight:600!important}
+html.ui-v2[data-theme="dark"] main>.page-head.pl-hero .sub{opacity:.85}
+html.ui-v2[data-theme="dark"] main>.page-head.pl-hero :is(.info-tip,.itip,button){color:#10233A;border-color:rgba(16,35,58,.4)}
+
+/* Rozliczenia: pierwszy kafel jako błękitny „Do zapłaty” z dużą liczbą */
+html.ui-v2[data-theme="dark"] .tiles-bento>.tile-hero{background:#8DB4E2!important;border-color:#8DB4E2!important;color:#10233A!important}
+html.ui-v2[data-theme="dark"] .tiles-bento>.tile-hero :is(.lbl,.tile-more,.num,span,small){color:#10233A!important}
+html.ui-v2[data-theme="dark"] .tiles-bento>.tile-hero .num{font-size:44px}
+html.ui-v2[data-theme="dark"] .tiles-bento>.tile-hero.on{box-shadow:0 0 0 2px #1E1E1E,0 0 0 4px #8DB4E2!important}
+html.ui-v2[data-theme="dark"] .tiles-bento>.tile:not(.tile-hero){background:var(--card)!important;border-color:#363636!important}
+html.ui-v2[data-theme="dark"] .tiles-bento>.tile.on:not(.tile-hero){border-color:#8DB4E2!important;box-shadow:0 0 0 1px #8DB4E2!important}
+html.ui-v2[data-theme="dark"] .tiles-bento>.tile:not(.tile-hero) .tile-more{color:#8DB4E2!important}
+html.ui-v2[data-theme="dark"] .tiles-bento>.tile-hero .tile-more{font-weight:600}
+
+/* tabela rozliczeń: „zrobione” i „rozliczony” na błękicie */
+html.ui-v2[data-theme="dark"] .cb-done,html.ui-v2[data-theme="dark"] .sum.ok,html.ui-v2[data-theme="dark"] .grid tbody tr.settled .sum.ok{background:#8DB4E2!important;border-color:#8DB4E2!important;color:#10233A!important;box-shadow:none!important}
+html.ui-v2[data-theme="dark"] .grid tr.settled td.c-name{box-shadow:inset 3px 0 0 #8DB4E2}
+html.ui-v2[data-theme="dark"] :is(.ring,.sum .ring){background:conic-gradient(#8DB4E2 calc(var(--p)*1%),#3A3A3A 0)}
+html.ui-v2[data-theme="dark"] .cb-todo{background:transparent;border-color:#6A6A6A}
+
+/* kwoty do zapłaty i zaległości – pastelowa czerwień */
+html.ui-v2[data-theme="dark"] :is(.neg,.amount-neg,.tq-hot,.due-chip.late){color:#E58C8C}
+html.ui-v2[data-theme="dark"] .due-chip{border-radius:999px;padding:4px 10px;background:#2E2E2E;color:#CFCFCF}
+html.ui-v2[data-theme="dark"] .due-chip.late{background:rgba(229,140,140,.16)}
+html.ui-v2[data-theme="dark"] .due-chip.today{background:rgba(245,190,110,.16);color:#F2C98A}
+html.ui-v2[data-theme="dark"] .due-chip.soon{background:rgba(245,190,110,.08);color:#E6C995}
+html.ui-v2[data-theme="dark"] .due-chip.done{background:transparent;color:var(--muted)}
+
+/* status: ciemny blok z ikonką w kółku (jak „Do zapłaty” / „Rozliczone”) */
+html.ui-v2[data-theme="dark"] .st-tag{background:#2E2E2E;border-radius:8px;padding:3px 9px 3px 5px;color:#EDEDED}
+html.ui-v2[data-theme="dark"] .st-tag .st-ic{border-radius:50%}
+html.ui-v2[data-theme="dark"] main :is(.pill,.aml-st,.tk-st):not(.firm-tag)::before{border-radius:50%}
+
+/* okna, menu, podpowiedzi */
+html.ui-v2[data-theme="dark"] :is(.modal,.pop,.more-menu,.sn-menu,.cmdk){background:#262626;border-color:#3A3A3A}
+html.ui-v2[data-theme="dark"] .toast{background:#8DB4E2;color:#10233A}

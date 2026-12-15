@@ -298,7 +298,7 @@ export async function renderPulpit(main, params) {
   };
   const title = h('h1', { style: { marginTop: '6px', display: 'flex', alignItems: 'center' } }, `Dzień dobry, ${first(state.me.full_name)}`, infoTip(admin ? HELP_SPRAWY + '\n\n' + HELP_ADMIN : HELP_SPRAWY + '\n\n' + HELP_DZIS, 'Pulpit – instrukcja'));
   main.replaceChildren(...[
-    h('div', { class: 'page-head' },
+    h('div', { class: 'page-head pl-hero' },
       h('div', {}, h('p', { class: 'eyebrow' }, new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })), title,
         h('p', { class: 'sub' }, `Bieżący miesiąc rozliczeniowy: ${periodLabel(period).toLowerCase()}.`))),
     h('div', { class: 'pl-grid' },
