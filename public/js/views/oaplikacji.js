@@ -3,8 +3,8 @@ import { h } from '../ui.js';
 import { state } from '../store.js';
 import { TERMS_VERSION } from '../regulamin.js';
 
-export const APP_VERSION = '2.9';
-export const APP_DATE = '2026-11-30';
+export const APP_VERSION = '2.10';
+export const APP_DATE = '2026-12-15';
 const DOCS_DATE = '2 listopada 2026 r.';
 
 const OWNER = 'RKDP spółka doradztwa podatkowego sp. z o.o. z siedzibą w Ozorzycach (ul. Czereśniowa 28d, 55-010 Ozorzyce), KRS 0000812185, NIP 8992871126, REGON 384812329';
@@ -95,6 +95,10 @@ export const RODO = [
 
 // historia zmian – od pierwszej wersji (najnowsze na górze)
 const NEWS = [
+  ['2.10', '15 grudnia 2026', [
+    'Nowy wygląd trybu ciemnego (przełącznik jasny/ciemny u góry, obok wyszukiwarki): neutralna czerń zamiast granatu, pastelowy błękit jako kolor akcentu (aktywna pozycja menu, liczniki, przyciski, zaznaczenia w tabeli rozliczeń), zaokrąglone przyciski, czcionka Poppins. Na pulpicie powitanie na błękitnym pasie, w Rozliczeniach pierwszy kafel z dużą liczbą rozliczonych klientów. Tryb jasny bez zmian.',
+    'Wyszukiwanie po NIP, weryfikacja AML i monitoring klientów znów pobierają dane z Białej listy VAT – Ministerstwo Finansów przeniosło jej API pod nowy adres (stary wyłączono 1 grudnia).',
+  ]],
   ['2.9', '30 listopada 2026', [
     'Wyciągi AI (Dokumenty → Bank): wyciągi bankowe w PDF zamieniane na pliki MT940 (.sta) do importu w Rewizorze – gdy bank nie daje już pobrać MT940. PKO BP (wyciąg i historia z iPKO), Santander i mBank czytane na Twoim komputerze (plik nie opuszcza przeglądarki), inne banki i skany czyta AI. Każdy wyciąg sprawdzany saldami co do grosza; do tego plik zbiorczy na rachunek. W Rewizorze: Import, parser „PKO BP”, strona kodowa ISO 8859-2.',
   ]],
