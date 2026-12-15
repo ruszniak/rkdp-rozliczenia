@@ -83,12 +83,12 @@ async function krs(nr: string) {
 // ---------------- Biała lista VAT ----------------
 async function vat(nip: string) {
   let date = today();
-  let r = await get(`https://wl-api.mf.gov.pl/api/search/nip/${nip}?date=${date}`, { headers: { Accept: 'application/json' } });
+  let r = await get(`https://wykazpodatnikowvat.mf.gov.pl/api/search/nip/${nip}?date=${date}`, { headers: { Accept: 'application/json' } });
   let j = await r.json().catch(() => ({}));
   if (!r.ok && (r.status >= 500 || /aktualizacj/i.test(j?.message || ''))) {
     // baza MF w trakcie aktualizacji – stan na dzień poprzedni
     const x = new Date(date + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() - 1); date = x.toISOString().slice(0, 10);
-    r = await get(`https://wl-api.mf.gov.pl/api/search/nip/${nip}?date=${date}`, { headers: { Accept: 'application/json' } });
+    r = await get(`https://wykazpodatnikowvat.mf.gov.pl/api/search/nip/${nip}?date=${date}`, { headers: { Accept: 'application/json' } });
     j = await r.json().catch(() => ({}));
   }
   if (!r.ok) throw new Error(/aktualizacj/i.test(j?.message || '') ? 'Biała lista MF chwilowo aktualizuje bazę – spróbuj ponownie za kilkanaście minut.' : (j?.message || `Biała lista odpowiedziała błędem (${r.status}).`));

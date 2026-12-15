@@ -25,7 +25,7 @@ const yesterday = (d: string) => { const x = new Date(d + 'T12:00:00Z'); x.setUT
 async function wl(path: string, date: string): Promise<{ ok: boolean; j: any; date: string; status: number }> {
   let used = date;
   for (let i = 0; i < 2; i++) {
-    const r = await fetch(`https://wl-api.mf.gov.pl/api/search/${path}?date=${used}`, { headers: { Accept: 'application/json' } }).catch(() => null);
+    const r = await fetch(`https://wykazpodatnikowvat.mf.gov.pl/api/search/${path}?date=${used}`, { headers: { Accept: 'application/json' } }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
     if (r?.ok) return { ok: true, j, date: used, status: r.status };
     if (i === 1 || (r && r.status === 400 && !/aktualizacj/i.test(j?.message || ''))) return { ok: false, j, date: used, status: r?.status || 0 };

@@ -28,8 +28,8 @@ async function vatBatch(nips: string[]) {
   for (let i = 0; i < nips.length; i += 30) {
     const part = nips.slice(i, i + 30);
     let date = today();
-    let r = await get(`https://wl-api.mf.gov.pl/api/search/nips/${part.join(',')}?date=${date}`);
-    if (!r.ok && r.status >= 500) { const d = new Date(date + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); date = d.toISOString().slice(0, 10); r = await get(`https://wl-api.mf.gov.pl/api/search/nips/${part.join(',')}?date=${date}`); }
+    let r = await get(`https://wykazpodatnikowvat.mf.gov.pl/api/search/nips/${part.join(',')}?date=${date}`);
+    if (!r.ok && r.status >= 500) { const d = new Date(date + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); date = d.toISOString().slice(0, 10); r = await get(`https://wykazpodatnikowvat.mf.gov.pl/api/search/nips/${part.join(',')}?date=${date}`); }
     if (!r.ok) throw new Error(`Biała lista: ${r.status}`);
     const j = await r.json();
     for (const e of arr(j?.result?.entries)) {
