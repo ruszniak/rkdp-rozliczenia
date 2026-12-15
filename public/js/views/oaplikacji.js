@@ -96,6 +96,7 @@ export const RODO = [
 // historia zmian – od pierwszej wersji (najnowsze na górze)
 const NEWS = [
   ['2.10', '15 grudnia 2026', [
+    'Nowa instrukcja dla klientów: „Rejestracja spółki w KRS (PRS)” (Dokumenty i narzędzia → Instrukcje dla klientów) – od dokumentów od notariusza do złożenia wniosku w Portalu Rejestrów Sądowych, ze zrzutami ekranu i wzorami załączników w Wordzie.',
     'Nowy wygląd trybu ciemnego (przełącznik jasny/ciemny u góry, obok wyszukiwarki): neutralna czerń zamiast granatu, pastelowy błękit jako kolor akcentu (aktywna pozycja menu, liczniki, przyciski, zaznaczenia w tabeli rozliczeń), zaokrąglone przyciski, czcionka Poppins. Na pulpicie powitanie na błękitnym pasie, w Rozliczeniach pierwszy kafel z dużą liczbą rozliczonych klientów. Tryb jasny bez zmian.',
     'Wyszukiwanie po NIP, weryfikacja AML i monitoring klientów znów pobierają dane z Białej listy VAT – Ministerstwo Finansów przeniosło jej API pod nowy adres (stary wyłączono 1 grudnia).',
   ]],

@@ -13,6 +13,10 @@ const kontakt = f => {
 };
 
 export const INSTRUKCJE = [
+  { key: 'rejestracja-krs', title: 'Rejestracja spółki w KRS (PRS)', path: '/rejestracja-krs/',
+    desc: 'Po wizycie u notariusza: konto w Portalu Rejestrów Sądowych, wniosek o wpis sp. z o.o., numer CREWAN, załączniki, podpisy zarządu, opłata 500 zł. Ze zrzutami ekranu i wzorami załączników w Wordzie.',
+    subject: 'Rejestracja spółki w KRS – instrukcja',
+    body: (link) => `Dzień dobry,\n\nprzesyłam instrukcję rejestracji spółki w KRS przez Portal Rejestrów Sądowych – od momentu, gdy mają Państwo dokumenty od notariusza, do złożenia wniosku.\n\nW instrukcji są kolejne kroki ze zrzutami ekranu oraz wzory załączników do pobrania w Wordzie (oświadczenie zarządu o wniesieniu wkładów, lista wspólników, zgoda na powołanie do zarządu z adresem do doręczeń, uchwała o powołaniu zarządu).\n\nProszę przygotować numer CREWAN aktu notarialnego (do uzyskania od notariusza) – wpisuje się go we wniosku zamiast załączania umowy. Opłata sądowa wynosi 500 zł, a wniosek muszą podpisać wszyscy członkowie zarządu.\n\nInstrukcja krok po kroku: ${link}\n\nW razie pytań jesteśmy do dyspozycji.` },
   { key: 'po-rejestracji', title: 'Po rejestracji spółki w KRS', path: '/po-rejestracji/',
     desc: 'CRBR, rachunek bankowy spółki (NIP-8, kapitał) i PCC-3 – kroki z terminami.',
     subject: 'Spółka zarejestrowana w KRS – kolejne kroki',
