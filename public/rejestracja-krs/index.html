@@ -7,14 +7,26 @@
 <meta name="description" content="Rejestracja spółki z o.o. w KRS przez Portal Rejestrów Sądowych krok po kroku – od dokumentów od notariusza do złożenia wniosku. Wzory załączników do pobrania.">
 <link rel="icon" href="/favicon-v7.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/umow/doc.css">
+<link rel="stylesheet" href="/sprawozdanie/sprawozdanie.css">
 <style>
 figure{margin:18px 0 26px}
-figure img{display:block;width:100%;height:auto;border:1px solid #ddd6cc;border-radius:4px}
+figure img{display:block;max-width:100%;width:auto;height:auto;border:1px solid #ddd6cc;border-radius:4px}
 figcaption{font-size:14px;color:#6b6258;margin-top:8px}
 .dl{list-style:none;padding:0}
 .dl li{border-top:1px solid #e6e0d7;padding:10px 0;margin:0}
 .dl li:last-child{border-bottom:1px solid #e6e0d7}
 .dl a{font-weight:600}
+.gen .prow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;padding:0 0 10px;border-bottom:1px solid var(--line)}
+.gen .prow label{margin:0}.gen .prow .wide{grid-column:1/-2}
+.gen .prow .x{min-height:44px;border:1px solid var(--line-2);background:#fff;border-radius:6px;padding:0 12px;cursor:pointer;font:inherit;color:var(--muted)}
+.gen .acts{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0}
+.protokol .place{text-align:right;margin-bottom:26px;text-indent:0}
+.protokol h3{text-transform:uppercase;letter-spacing:0}
+.protokol .r{text-align:right}
+.protokol .sigs{margin-top:44px;display:flex;flex-direction:column;align-items:flex-end;gap:34px}
+.protokol .sigs div{text-align:center;font-size:13.5px;min-width:260px}
+.protokol .sigs .line{display:block;border-top:1px dotted #555;margin-bottom:4px}
+@media (max-width:640px){.gen .prow{grid-template-columns:1fr 1fr}.gen .prow label:first-child,.gen .prow .wide{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -25,7 +37,7 @@ figcaption{font-size:14px;color:#6b6258;margin-top:8px}
 
 <div class="box">
 <p>Ta instrukcja zaczyna się w momencie, gdy <strong>umowa spółki jest już podpisana u notariusza i masz od niego dokumenty</strong>. Teraz trzeba zarejestrować spółkę w KRS – wyłącznie elektronicznie, w Portalu Rejestrów Sądowych (<a href="https://prs.ms.gov.pl" target="_blank" rel="noopener">prs.ms.gov.pl</a>), w module „e-formularze KRS”. Całość zajmuje zwykle 1–2 godziny przy komputerze.</p>
-<p>Zrzuty ekranu w tej instrukcji to <strong>ekrany poglądowe</strong> – uproszczone odwzorowanie układu portalu. Nazwy przycisków odpowiadają oficjalnym instrukcjom Ministerstwa Sprawiedliwości, ale wygląd portalu może się nieco różnić.</p>
+<p>Zrzuty ekranu pochodzą z oficjalnych instrukcji Portalu Rejestrów Sądowych (Ministerstwo Sprawiedliwości). Część z nich pokazuje przykładowe dane innych wniosków – układ ekranów przy spółce z o.o. jest taki sam.</p>
 </div>
 
 <h2>Co musisz mieć przed startem</h2>
@@ -49,7 +61,7 @@ figcaption{font-size:14px;color:#6b6258;margin-top:8px}
 <p>Od dnia podpisania umowy u notariusza masz <strong>6 miesięcy</strong> na złożenie wniosku do KRS. Przygotuj:</p>
 <ol>
 <li><strong>Wypis aktu notarialnego</strong> z umową spółki – będziesz z niego przepisywać dane (data aktu, numer repertorium, notariusz, nazwa spółki, PKD, kapitał, zarząd).</li>
-<li><strong>Numer CREWAN</strong> aktu – numer elektronicznego wypisu w Centralnym Repozytorium Elektronicznych Wypisów Aktów Notarialnych. Jeśli go nie masz, poproś kancelarię notarialną o przesłanie e-mailem. Skopiuj go dokładnie, znak po znaku.</li>
+<li><strong>Numer CREWAN</strong> aktu – to numer <strong>„Rep. N”</strong> z zawiadomienia o zarejestrowaniu wypisu w Centralnym Repozytorium Elektronicznych Wypisów Aktów Notarialnych. Zaczyna się od liter <strong>RW</strong> (np. RW00-00000-00000). Jeśli go nie masz, poproś kancelarię notarialną o przesłanie e-mailem.</li>
 <li>Informację, <strong>gdzie powołano zarząd</strong> – w samej umowie czy osobną uchwałą.</li>
 <li>Potwierdzenie <strong>wpłaty kapitału zakładowego</strong>.</li>
 </ol>
@@ -68,23 +80,27 @@ figcaption{font-size:14px;color:#6b6258;margin-top:8px}
 <li>Uzupełnij dane konta (m.in. e-mail), ustaw hasło i zaakceptuj klauzulę informacyjną.</li>
 <li>Gotowe – system przeniesie Cię do PRS.</li>
 </ol>
-<figure><img src="img/01-prs-start.jpg" alt="Strona główna PRS – sekcja E-FORMULARZE KRS" width="1600" height="873" loading="lazy"><figcaption>Ekran 1. Strona prs.ms.gov.pl – wybierz E-FORMULARZE KRS.</figcaption></figure>
-<figure><img src="img/02-modul-tozsamosc.jpg" alt="Moduł Tożsamość – Rejestracja i wybór metody" width="1600" height="873" loading="lazy"><figcaption>Ekran 2. Moduł Tożsamość – kliknij „Rejestracja” (1), potem metodę potwierdzenia tożsamości (2).</figcaption></figure>
+<figure><img src="img/01-prs-start.jpg" alt="Strona główna Portalu Rejestrów Sądowych" width="1384" height="701" loading="lazy"><figcaption>Strona prs.ms.gov.pl – wybierz kafel e-formularze KRS.</figcaption></figure>
+<figure><img src="img/02-rejestracja-metoda.jpg" alt="Rejestracja – wybór metody" width="549" height="392" loading="lazy"><figcaption>Rejestracja konta – wybierz login.gov.pl (profil zaufany, e-dowód) albo kwalifikowany podpis elektroniczny.</figcaption></figure>
+<figure><img src="img/03-profil-zaufany.jpg" alt="Logowanie profilem zaufanym" width="1184" height="824" loading="lazy"><figcaption>Logowanie profilem zaufanym – loginem i hasłem albo przez bank. Bez profilu: „Załóż profil”.</figcaption></figure>
+<figure><img src="img/04-dane-konta.jpg" alt="Zaktualizuj informacje o koncie" width="537" height="517" loading="lazy"><figcaption>Po potwierdzeniu tożsamości uzupełnij dane konta i kliknij „Zatwierdź”, potem ustaw hasło.</figcaption></figure>
 <p class="small">Najprostsza droga to profil zaufany zakładany przez bankowość internetową – na pz.gov.pl kliknij „ZAŁÓŻ PROFIL” i wybierz swój bank.</p>
 
 <h2>Krok 3. Otwórz wniosek o rejestrację spółki</h2>
 <ol>
 <li>Zaloguj się do PRS i wejdź w <strong>e-formularze KRS</strong>.</li>
 <li>W bloku <strong>Złóż wniosek lub pismo</strong>, na zakładce <strong>Wnioski</strong>, wybierz kategorię <strong>Wnioski o rejestrację</strong>.</li>
-<li>Jako formę prawną wskaż <strong>Spółka z ograniczoną odpowiedzialnością</strong>.</li>
+<li>Wybierz kafel <strong>Spółki</strong>, a z listy – <strong>Spółka z Ograniczoną Odpowiedzialnością</strong>.</li>
 <li>Kliknij <strong>Przejdź do wniosku</strong>.</li>
 </ol>
-<figure><img src="img/03-wybor-wniosku.jpg" alt="Wybór wniosku o rejestrację spółki z o.o." width="1600" height="873" loading="lazy"><figcaption>Ekran 3. Wnioski → Wnioski o rejestrację → Spółka z o.o. → Przejdź do wniosku.</figcaption></figure>
+<figure><img src="img/05-wnioski-o-rejestracje.jpg" alt="Złóż wniosek lub pismo – Wnioski o rejestrację" width="1538" height="577" loading="lazy"><figcaption>Wnioski → Wnioski o rejestrację → Przejdź do wniosku.</figcaption></figure>
+<figure><img src="img/06-forma-spolki.jpg" alt="Wybór formy prawnej – Spółki" width="1537" height="764" loading="lazy"><figcaption>Wybierz kafel „Spółki”.</figcaption></figure>
+<figure><img src="img/07-spolka-zoo.jpg" alt="Lista form prawnych spółek" width="1537" height="531" loading="lazy"><figcaption>Z listy wybierz „Spółka z Ograniczoną Odpowiedzialnością” (ostatnia pozycja).</figcaption></figure>
 <p class="small">Wniosek zapisuje się jako roboczy – możesz przerwać i wrócić do niego później.</p>
 
 <h2>Krok 4. Wypełnij formularz</h2>
 <p>Po lewej stronie jest panel <strong>Nawigacja po dokumencie</strong> z listą sekcji. Przechodzisz je po kolei; pola obowiązkowe mają gwiazdkę.</p>
-<figure><img src="img/04-formularz.jpg" alt="Formularz z panelem Nawigacja po dokumencie" width="1600" height="873" loading="lazy"><figcaption>Ekran 4. Po lewej lista sekcji, po prawej pola. Nazwa spółki musi być identyczna jak w akcie.</figcaption></figure>
+<figure><img src="img/08-zakladka-sad.jpg" alt="Zakładka Sąd w formularzu" width="1366" height="564" loading="lazy"><figcaption>Przykładowa zakładka formularza (Sąd). Strzałkami w nagłówku przechodzisz do kolejnych zakładek.</figcaption></figure>
 <div class="tbl"><table>
 <tr><th>Sekcja</th><th>Co wpisujesz</th></tr>
 <tr><td>1. Nazwa wniosku</td><td>nic – uzupełnia się sama</td></tr>
@@ -110,10 +126,12 @@ figcaption{font-size:14px;color:#6b6258;margin-top:8px}
 <tr><td>Uchwała o powołaniu zarządu – gdy zarządu nie powołano w umowie</td><td>CREWAN (jeśli notarialna) albo PDF</td><td>wspólnicy</td></tr>
 <tr><td>Oświadczenie zarządu o wniesieniu wkładów</td><td>PDF</td><td>wszyscy członkowie zarządu</td></tr>
 <tr><td>Lista wspólników</td><td>PDF</td><td>wszyscy członkowie zarządu</td></tr>
-<tr><td>Zgoda na powołanie do zarządu z adresem do doręczeń</td><td>PDF</td><td>każdy członek zarządu swoją</td></tr>
+<tr><td>Zgoda na powołanie do zarządu (osobno każdy członek)</td><td>PDF</td><td>każdy członek zarządu swoją</td></tr>
+<tr><td>Lista adresów do doręczeń członków zarządu</td><td>PDF</td><td>wszyscy członkowie zarządu</td></tr>
 <tr><td>Przy aporcie – umowy przenoszące wkłady niepieniężne</td><td>CREWAN albo PDF</td><td>strony umowy</td></tr>
 </table></div>
-<figure><img src="img/05-zalaczniki.jpg" alt="Sekcja Załączniki i dodanie umowy przez CREWAN" width="1600" height="1012" loading="lazy"><figcaption>Ekran 5. Przy umowie spółki wybierz „wskazanie numeru aktu notarialnego w CREWAN”; pozostałe dokumenty dodaj jako podpisane pliki PDF.</figcaption></figure>
+<figure><img src="img/09-zalaczniki-lista.jpg" alt="Lista załączanych dokumentów" width="1190" height="550" loading="lazy"><figcaption>Zakładka Załączniki – system podpowiada listę dokumentów; przy każdym kliknij „Dodaj” (przykład z innej formy prawnej).</figcaption></figure>
+<figure><img src="img/10-crewan.jpg" alt="Dodanie umowy spółki przez numer CREWAN" width="1175" height="797" loading="lazy"><figcaption>Umowa spółki: zaznacz „wskazanie numeru aktu notarialnego w CREWAN”, wpisz numer Rep. N (po literach RW) i kliknij „Sprawdź poprawność”.</figcaption></figure>
 <p>Pliki podpisz <strong>przed</strong> dodaniem do wniosku – podpisem zaufanym (bezpłatnie: <a href="https://www.gov.pl/gov/podpisz-dokument-elektronicznie---wykorzystaj-podpis-zaufany" target="_blank" rel="noopener">gov.pl → „Podpisz dokument elektronicznie”</a>), e-dowodem albo podpisem kwalifikowanym.</p>
 
 <h2>Krok 6. Podpisz wniosek</h2>
@@ -132,7 +150,6 @@ figcaption{font-size:14px;color:#6b6258;margin-top:8px}
 <li>W panelu <strong>Działania</strong> kliknij <strong>Złóż wniosek</strong>. Dopiero ten przycisk wysyła wniosek do sądu.</li>
 <li>Zapisz urzędowe poświadczenie przedłożenia (UPP) i prześlij je nam e-mailem.</li>
 </ol>
-<figure><img src="img/06-podpis-oplata.jpg" alt="Podpisanie, opłacenie i złożenie wniosku" width="1600" height="873" loading="lazy"><figcaption>Ekran 6. Kolejność: Podpisz (każdy członek zarządu) → Opłać → Złóż wniosek.</figcaption></figure>
 <p class="small">Wniosek nieopłacony albo z błędami formalnymi sąd zwraca bez wzywania do uzupełnienia – można go złożyć ponownie, ale w terminie 6 miesięcy od umowy. Przerwaną płatność można powtórzyć po 30 minutach.</p>
 
 <h2>Krok 8. Po złożeniu wniosku</h2>
@@ -152,8 +169,61 @@ figcaption{font-size:14px;color:#6b6258;margin-top:8px}
 <li>Wniosek opłacony, ale niewysłany – nie kliknięto „Złóż wniosek”.</li>
 </ul>
 
-<h2 id="wzory">Wzory załączników do pobrania (Word)</h2>
-<p>Uzupełnij pola w nawiasach [ ], usuń komentarze kursywą, zapisz jako PDF (Plik → Zapisz jako → PDF), podpisz elektronicznie i dodaj w sekcji Załączniki.</p>
+<h2 id="wzory">Załączniki – wygeneruj gotowe dokumenty</h2>
+<p>Wpisz dane spółki raz – oświadczenie o wniesieniu wkładów, lista wspólników, zgody członków zarządu, lista adresów do doręczeń i (w razie potrzeby) uchwała o powołaniu zarządu utworzą się automatycznie. Wybierz dokument, sprawdź podgląd i pobierz go do Worda albo zapisz jako PDF. Każdy dokument zapisz jako osobny plik PDF, podpisz elektronicznie i dodaj w sekcji Załączniki.</p>
+<p class="small">Dane zostają tylko w Twojej przeglądarce – nie są nigdzie wysyłane. Numery PESEL nie są zapamiętywane po zamknięciu strony.</p>
+
+<form id="gen" class="gen" autocomplete="off" novalidate>
+<fieldset><legend>Spółka</legend>
+<div class="g2">
+<label class="wide">Firma spółki (dokładnie jak w akcie)<input name="firma" placeholder="np. Przykład spółka z ograniczoną odpowiedzialnością"></label>
+<label>Siedziba (np. „we Wrocławiu”)<input name="siedziba" placeholder="we Wrocławiu"></label>
+<label>Wartość nominalna jednego udziału (zł)<input name="nominal" inputmode="decimal"></label>
+</div>
+<label class="chk"><input type="checkbox" name="aport"> Część kapitału pokryto wkładem niepieniężnym (aportem)</label>
+<div id="aport-box" class="g2" hidden>
+<label>Przedmiot aportu<input name="aport_opis" placeholder="np. samochód osobowy marki …"></label>
+<label>Wartość aportu (zł)<input name="aport_wart" inputmode="decimal"></label>
+</div>
+</fieldset>
+
+<fieldset><legend>Akt notarialny (umowa spółki)</legend>
+<div class="g2">
+<label>Data aktu<input type="date" name="akt_data"></label>
+<label>Numer repertorium (Rep. A nr)<input name="rep" placeholder="np. 1234/2026"></label>
+<label>Notariusz (imię i nazwisko)<input name="notariusz"></label>
+<label>Kancelaria notarialna w (np. „we Wrocławiu”)<input name="kancelaria" placeholder="we Wrocławiu"></label>
+</div>
+</fieldset>
+
+<fieldset><legend>Wspólnicy</legend>
+<div id="wsp" class="rows"></div>
+<button type="button" class="btn-s sm" data-add="wsp">+ Dodaj wspólnika</button>
+</fieldset>
+
+<fieldset><legend>Zarząd</legend>
+<div id="zarz" class="rows"></div>
+<button type="button" class="btn-s sm" data-add="zarz">+ Dodaj członka zarządu</button>
+<label class="chk"><input type="checkbox" name="uchwala"> Zarząd nie został powołany w akcie notarialnym – przygotuj uchwałę wspólników o powołaniu zarządu</label>
+</fieldset>
+
+<fieldset><legend>Dokument</legend>
+<div class="g2">
+<label>Miejscowość podpisania<input name="miejsce" placeholder="np. Wrocław"></label>
+<label>Data dokumentów<input type="date" name="data"></label>
+<label class="wide">Który dokument pokazać<select id="pick"></select></label>
+</div>
+<div class="acts">
+<button type="button" class="btn-p" id="print">Drukuj / zapisz PDF</button>
+<button type="button" class="btn-s" id="word">Pobierz do Worda</button>
+<button type="button" class="btn-s" id="clear">Wyczyść dane</button>
+</div>
+</fieldset>
+</form>
+
+<div class="preview"><div id="doc" class="protokol"></div></div>
+
+<h3>Wolisz wypełnić ręcznie? Puste wzory w Wordzie</h3>
 <ul class="dl">
 <li><a href="wzory/oswiadczenie-zarzadu-wklady.docx" download>Oświadczenie zarządu o wniesieniu wkładów</a><br><span class="small">podpisują wszyscy członkowie zarządu</span></li>
 <li><a href="wzory/lista-wspolnikow.docx" download>Lista wspólników</a><br><span class="small">podpisują wszyscy członkowie zarządu</span></li>
@@ -172,5 +242,6 @@ figcaption{font-size:14px;color:#6b6258;margin-top:8px}
 <p>Odpowiedz na naszego e-maila albo zadzwoń: <a href="tel:+48883643565">883 643 565</a> · <a href="mailto:kancelaria@rkdp.pl">kancelaria@rkdp.pl</a>.</p>
 </main>
 <footer><div class="in">RKDP spółka doradztwa podatkowego sp. z o.o. · ul. Beaty Artemskiej 11/44, 52-234 Wrocław<br>NIP 8992871126 · KRS 0000812185 · tel. 883 643 565 · kancelaria@rkdp.pl</div></footer>
+<script src="gen.js"></script>
 </body>
 </html>
