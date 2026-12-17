@@ -77,82 +77,105 @@
     team: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="3"/><circle cx="16" cy="10" r="2.5"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M14.5 15c2.3-.4 4.7.8 5.5 4"/></svg>',
   };
   var AVC = ['#1F2937', '#374151', '#2563EB', '#0F766E'];
+  ICON.arrow = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  ICON.back = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+  ICON.check = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  ICON.home = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5L12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg>';
+
   function close() { if (EMBED && window.parent !== window) window.parent.postMessage({ type: 'rkdp-umow-close' }, '*'); }
+  // nagłówek i kroki: 1 Rodzaj spotkania · 2 Termin · 3 Twoje dane · 4 Gotowe
+  var STEPS = ['Rodzaj spotkania', 'Termin', 'Twoje dane', 'Gotowe'];
   function top(step) {
-    return h('div', { class: 'um-top' },
-      h('img', { class: 'um-logo', src: '/logo-rdp.svg', alt: '', width: '44', height: '44' }),
-      h('div', null, h('h1', null, TOKEN ? 'Twoje spotkanie' : 'Umów spotkanie z doradcą podatkowym'), h('p', null, 'Doradcy podatkowi · Wrocław i online · tel. 883 643 565')),
-      !TOKEN ? h('div', { class: 'um-steps' }, h('span', { class: step === 1 ? 'on' : '' }, '1. Termin'), '—', h('span', { class: step === 2 ? 'on' : '' }, '2. Dane'), '—', h('span', { class: step === 3 ? 'on' : '' }, '3. Gotowe')) : null,
-      EMBED ? h('button', { class: 'um-x', type: 'button', 'aria-label': 'Zamknij', onclick: close }, '✕') : null);
+    var hero = h('div', { class: 'um-hero' },
+      h('span', { class: 'um-badge' }, TOKEN ? 'Twoja rezerwacja' : 'Rezerwacja online'),
+      h('h1', null, TOKEN ? 'Twoje spotkanie' : ['Umów ', h('span', { class: 'hl' }, 'konsultację')]),
+      !TOKEN && step <= 1 && !EMBED ? h('p', null, 'Doradcy podatkowi we Wrocławiu i online. Wybierz rodzaj spotkania, termin i podaj kilka słów o sprawie – potwierdzenie przyjdzie na e-mail.') : null,
+      EMBED ? h('button', { class: 'um-x', type: 'button', 'aria-label': 'Zamknij', onclick: close, html: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>' }) : null);
+    var steps = !TOKEN && step > 0 ? h('ol', { class: 'um-steps' }, STEPS.map(function (s, i) {
+      var n = i + 1, cls = n === step ? 'on' : n < step ? 'ok' : '';
+      return h('li', { class: cls, 'aria-current': n === step ? 'step' : null }, h('span', { class: 'n', html: n < step ? ICON.check : String(n) }), h('span', { class: 't' }, s));
+    })) : null;
+    return h('div', { class: 'um-top' }, hero, steps);
+  }
+  // dolny pasek: Wstecz · Dalej (z kółkiem i strzałką)
+  function navBar(back, next) {
+    return h('div', { class: 'um-nav' },
+      back ? h('button', { class: 'um-back', type: 'button', onclick: back.on }, h('span', { html: ICON.back }), back.label || 'Wstecz') : h('span'),
+      next ? h('button', { class: 'um-next', type: next.submit ? 'submit' : 'button', disabled: !!next.disabled, onclick: next.on || null, form: next.form || null },
+        h('span', { class: 'l' }, next.label || 'Dalej'), h('span', { class: 'c', html: ICON.arrow })) : null);
   }
   // w okienku na stronie: podaj stronie wysokość treści (bez przewijania wewnątrz) i przewiń do góry kalendarza przy zmianie kroku
   var inFrame = EMBED && window.parent !== window;
   function toTop() { window.scrollTo(0, 0); if (inFrame) window.parent.postMessage({ type: 'rkdp-umow-top' }, '*'); }
   if (inFrame) {
-    // wysokość okienka = kalendarz + stopka (dane usługodawcy, regulamin) – bez pętli: karta w okienku nie ma minimalnej wysokości ekranu
     var foot = document.querySelector('.um-foot');
     var lastH = 0, sendH = function () { var hh = Math.ceil(foot ? foot.getBoundingClientRect().bottom + window.scrollY + 12 : root.getBoundingClientRect().height); if (hh && Math.abs(hh - lastH) > 1) { lastH = hh; window.parent.postMessage({ type: 'rkdp-umow-height', height: hh }, '*'); } };
     if (window.ResizeObserver) { var ro = new ResizeObserver(sendH); ro.observe(root); if (foot) ro.observe(foot); } else setInterval(sendH, 500);
     window.addEventListener('load', sendH);
   }
   function render() { root.innerHTML = ''; for (var i = 0; i < arguments.length; i++) add(root, arguments[i]); }
-  function fail(msg) { render(h('div', { class: 'um-card' }, top(0), h('div', { class: 'done' }, h('p', { class: 'err' }, msg), h('p', null, 'Możesz też zadzwonić: ', h('a', { href: 'tel:+48883643565' }, '883 643 565'))))); }
+  function card(step, body) { return h('div', { class: 'um-card' }, top(step), body); }
+  function fail(msg) { render(card(0, h('div', { class: 'done' }, h('p', { class: 'err' }, msg), h('p', null, 'Możesz też zadzwonić: ', h('a', { href: 'tel:+48883643565' }, '883 643 565'))))); }
 
   var cfg = null, st = { type: null, adv: 'any', month: null, day: null, slot: null, days: {}, loading: false };
+  var durTxt = function (t) { return t.duration_min >= 60 ? (t.duration_min / 60 + ' godz.').replace('.5', ',5') : t.duration_min + ' min'; };
+  var whereTxt = function (t) { return t.ask_address ? 'u Ciebie w firmie' : t.mode === 'office' ? (t.place || 'stacjonarnie').replace(/^RKDP Doradztwo Podatkowe, /, '') : t.mode === 'phone' ? 'telefonicznie' : 'online, Google Meet'; };
 
-  // ---------- krok 1: rodzaj, doradca, dzień, godzina ----------
-  function step1() {
+  // ---------- krok 1: rodzaj spotkania i doradca ----------
+  function stepType() {
     var types = cfg.types;
-    var advName = function (id) { var a = cfg.advisors.filter(function (x) { return x.id === id; })[0]; return a ? a.name : ''; };
-    var side = h('div', { class: 'um-side' },
-      h('p', { class: 'lbl' }, 'Rodzaj spotkania'),
-      h('div', { class: 'typs' }, types.map(function (t) {
-        return h('button', { type: 'button', class: 'typ' + (st.type && st.type.id === t.id ? ' on' : ''), onclick: function () { st.type = t; st.day = null; st.slot = null; loadSlots(); } },
-          h('span', { class: 'ic', html: ICON[t.mode] || ICON.meet }),
-          h('span', null, h('b', null, t.name), h('small', null, (t.duration_min >= 60 ? (t.duration_min / 60 + ' godz.').replace('.5', ',5') : t.duration_min + ' min') + ' · ' + (t.ask_address ? 'u Ciebie w firmie' : t.mode === 'office' ? (t.place || 'stacjonarnie').replace(/^RKDP Doradztwo Podatkowe, /, '') : t.mode === 'phone' ? 'telefonicznie' : 'online (Google Meet)'))),
-          priceOf(t) > 0 ? h('span', { class: 'free price' }, zl(priceOf(t))) : /bezpłatn/i.test(t.name) ? h('span', { class: 'free' }, '0 zł') : null);
-      })),
-      cfg.advisors.length > 1 ? [h('p', { class: 'lbl', style: 'margin-top:14px' }, 'Doradca'),
-        h('div', { class: 'dors' },
-          h('button', { type: 'button', class: 'dor' + (st.adv === 'any' ? ' on' : ''), onclick: function () { st.adv = 'any'; st.slot = null; loadSlots(); } }, h('span', { class: 'av', style: 'background:#8A8F97', html: ICON.team }), 'Pierwszy wolny'),
-          cfg.advisors.filter(function (a) { return !st.type || (st.type.advisors || []).indexOf(a.id) >= 0; }).map(function (a, i) {
-            return h('button', { type: 'button', class: 'dor' + (st.adv === a.id ? ' on' : ''), onclick: function () { st.adv = a.id; st.slot = null; loadSlots(); } }, a.photo ? h('img', { class: 'av', src: a.photo, alt: '' }) : h('span', { class: 'av', style: 'background:' + AVC[i % AVC.length] }, a.initials), a.name);
-          }))] : null,
-      st.type && st.type.description ? h('div', { class: 'note' }, st.type.description) : h('div', { class: 'note' }, 'Spotkania prowadzą doradcy podatkowi. Potwierdzenie i szczegóły przyjdą na e-mail.'));
+    var cards = h('div', { class: 'typs n' + types.length }, types.map(function (t, i) {
+      var on = st.type && st.type.id === t.id, price = priceOf(t);
+      return h('button', { type: 'button', class: 'typ c' + (i % 4) + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: function () { st.type = t; st.day = null; st.slot = null; st.month = null; render(card(1, stepType())); } },
+        h('span', { class: 'typ-h' }, h('span', { class: 'ic', html: t.ask_address ? ICON.home : ICON[t.mode] || ICON.meet }), h('span', { class: 'tag' }, t.ask_address ? 'u Ciebie w firmie' : t.mode === 'office' ? 'stacjonarnie' : t.mode === 'phone' ? 'telefonicznie' : 'online'), on ? h('span', { class: 'chk', html: ICON.check }) : null),
+        h('b', { class: 'typ-n' }, t.name),
+        t.description ? h('span', { class: 'typ-d' }, t.description) : null,
+        h('span', { class: 'typ-f' }, price > 0 ? h('span', { class: 'big' }, zl(price)) : /bezpłatn/i.test(t.name) ? h('span', { class: 'big' }, '0 zł') : null, h('span', { class: 'dur' }, durTxt(t))));
+    }));
+    var advs = st.type ? cfg.advisors.filter(function (a) { return (st.type.advisors || []).indexOf(a.id) >= 0; }) : cfg.advisors;
+    if (st.adv !== 'any' && !advs.some(function (a) { return a.id === st.adv; })) st.adv = 'any';
+    var dors = cfg.advisors.length > 1 && advs.length > 1 ? h('div', { class: 'dor-box' }, h('p', { class: 'lbl' }, 'Z kim chcesz się spotkać?'),
+      h('div', { class: 'dors' },
+        h('button', { type: 'button', class: 'dor' + (st.adv === 'any' ? ' on' : ''), onclick: function () { st.adv = 'any'; render(card(1, stepType())); } }, h('span', { class: 'av any', html: ICON.team }), 'Pierwszy wolny doradca'),
+        advs.map(function (a, i) {
+          return h('button', { type: 'button', class: 'dor' + (st.adv === a.id ? ' on' : ''), onclick: function () { st.adv = a.id; render(card(1, stepType())); } }, a.photo ? h('img', { class: 'av', src: a.photo, alt: '' }) : h('span', { class: 'av', style: 'background:' + AVC[i % AVC.length] }, a.initials), a.name);
+        }))) : null;
+    return h('div', { class: 'um-body' }, cards, dors,
+      navBar(null, { label: 'Dalej', disabled: !st.type, on: function () { loadSlots(); toTop(); } }));
+  }
 
-    var main = h('div', { class: 'um-mainp' });
-    if (!st.type) add(main, h('div', { class: 'hint', style: 'padding:30px 0' }, 'Wybierz rodzaj spotkania, a pokażemy wolne terminy.'));
-    else if (st.loading) add(main, h('div', { class: 'hint', style: 'padding:30px 0' }, 'Sprawdzamy wolne terminy…'));
+  // ---------- krok 2: termin (kalendarz + godziny) ----------
+  function stepTerm() {
+    var calBox = h('section', { class: 'um-panel cal-box' }), hours = h('section', { class: 'um-panel dark hours' });
+    var keys = Object.keys(st.days).sort();
+    if (st.loading) add(calBox, h('div', { class: 'hint pad' }, 'Sprawdzamy wolne terminy…'));
+    else if (!keys.length) add(calBox, h('div', { class: 'hint pad' }, 'Brak wolnych terminów w najbliższych tygodniach' + (st.adv !== 'any' ? ' u tego doradcy – wróć i wybierz „Pierwszy wolny doradca”' : '') + '. Zadzwoń: 883 643 565.'));
     else {
-      var keys = Object.keys(st.days).sort();
-      if (!keys.length) add(main, h('div', { class: 'hint', style: 'padding:30px 0' }, 'Brak wolnych terminów w najbliższych tygodniach' + (st.adv !== 'any' ? ' u tego doradcy – wybierz „Pierwszy wolny”' : '') + '. Zadzwoń: 883 643 565.'));
-      else {
-        if (!st.month) st.month = keys[0].slice(0, 7);
-        if (!st.day) st.day = keys[0];
-        var y = +st.month.slice(0, 4), m = +st.month.slice(5, 7) - 1;
-        var first = new Date(y, m, 1), shift = (first.getDay() + 6) % 7, nDays = new Date(y, m + 1, 0).getDate();
-        var minM = keys[0].slice(0, 7), maxM = keys[keys.length - 1].slice(0, 7);
-        var cells = [];
-        for (var i = 0; i < shift; i++) cells.push(h('button', { type: 'button', disabled: true, 'aria-hidden': 'true' }));
-        for (var d = 1; d <= nDays; d++) (function (d) {
-          var iso = st.month + '-' + pad(d), ok = !!st.days[iso];
-          cells.push(h('button', { type: 'button', class: (ok ? 'ok' : '') + (iso === st.day ? ' sel' : '') + (iso === isoDay(new Date()) ? ' td' : ''), disabled: !ok, 'aria-label': longDay(iso) + (ok ? ', wolne terminy' : ', brak terminów'), onclick: function () { st.day = iso; st.slot = null; render(card(1, step1())); } }, String(d)));
-        })(d);
-        var mv = function (n) { var dt = new Date(y, m + n, 1); st.month = dt.getFullYear() + '-' + pad(dt.getMonth() + 1); render(card(1, step1())); };
-        add(main, h('div', null,
-          h('div', { class: 'cal-h' }, h('p', { class: 'lbl', style: 'margin:0' }, 'Dzień'),
-            h('div', { class: 'nav' }, h('button', { class: 'nb', type: 'button', 'aria-label': 'Poprzedni miesiąc', disabled: st.month <= minM, onclick: function () { mv(-1); } }, '‹'), MONTHS[m] + ' ' + y,
-              h('button', { class: 'nb', type: 'button', 'aria-label': 'Następny miesiąc', disabled: st.month >= maxM, onclick: function () { mv(1); } }, '›'))),
-          h('div', { class: 'cal' }, ['PN', 'WT', 'ŚR', 'CZ', 'PT', 'SB', 'ND'].map(function (x) { return h('span', null, x); }), cells)));
-        var sl = st.days[st.day] || [];
-        add(main, h('div', null,
-          h('p', { class: 'lbl' }, longDay(st.day)),
-          h('div', { class: 'slots' }, sl.map(function (s) { return h('button', { type: 'button', class: 'slot' + (st.slot && st.slot.start === s.start ? ' sel' : ''), onclick: function () { st.slot = s; render(card(1, step1())); } }, s.t); })),
-          h('div', { class: 'sticky' }, h('button', { class: 'btn', type: 'button', style: 'width:100%;margin-top:14px', disabled: !st.slot, onclick: function () { render(card(2, step2())); toTop(); } }, st.slot ? 'Dalej – ' + st.slot.t : 'Wybierz godzinę')),
-          h('div', { class: 'hint', style: 'margin-top:8px' }, 'Czas polski (Warszawa)')));
-      }
+      if (!st.month) st.month = (st.day || keys[0]).slice(0, 7);
+      var y = +st.month.slice(0, 4), m = +st.month.slice(5, 7) - 1;
+      var first = new Date(y, m, 1), shift = (first.getDay() + 6) % 7, nDays = new Date(y, m + 1, 0).getDate();
+      var minM = keys[0].slice(0, 7), maxM = keys[keys.length - 1].slice(0, 7);
+      var cells = [];
+      for (var i = 0; i < shift; i++) cells.push(h('span', { class: 'cal-e', 'aria-hidden': 'true' }));
+      for (var d = 1; d <= nDays; d++) (function (d) {
+        var iso = st.month + '-' + pad(d), ok = !!st.days[iso];
+        cells.push(h('button', { type: 'button', class: (ok ? 'ok' : '') + (iso === st.day ? ' sel' : '') + (iso === isoDay(new Date()) ? ' td' : ''), disabled: !ok, 'aria-pressed': iso === st.day ? 'true' : null, 'aria-label': longDay(iso) + (ok ? ', wolne terminy' : ', brak terminów'), onclick: function () { st.day = iso; st.slot = null; render(card(2, stepTerm())); } }, String(d)));
+      })(d);
+      var mv = function (n) { var dt = new Date(y, m + n, 1); st.month = dt.getFullYear() + '-' + pad(dt.getMonth() + 1); render(card(2, stepTerm())); };
+      add(calBox, [
+        h('div', { class: 'cal-h' }, h('h2', null, MONTHS[m] + ' ' + y),
+          h('div', { class: 'nav' },
+            h('button', { class: 'nb', type: 'button', 'aria-label': 'Poprzedni miesiąc', disabled: st.month <= minM, onclick: function () { mv(-1); }, html: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>' }),
+            h('button', { class: 'nb', type: 'button', 'aria-label': 'Następny miesiąc', disabled: st.month >= maxM, onclick: function () { mv(1); }, html: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>' }))),
+        h('div', { class: 'cal' }, ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'].map(function (x) { return h('span', { class: 'cal-w' }, x); }), cells)]);
     }
-    return h('div', { class: 'um-grid' }, side, main);
+    if (!st.day || !st.days[st.day]) add(hours, [h('h2', null, 'Wybierz dzień'), h('p', { class: 'sub' }, 'Czas polski' + (st.type ? ' · ' + st.type.name + ' · ' + st.type.duration_min + ' min' : '')), h('p', { class: 'muted' }, keys.length ? 'Dni z wolnymi terminami są wyróżnione.' : '')]);
+    else add(hours, [
+      h('h2', null, longDay(st.day)),
+      h('p', { class: 'sub' }, 'Czas polski · ' + st.type.name + ' · ' + st.type.duration_min + ' min'),
+      h('div', { class: 'slots' }, st.days[st.day].map(function (s) { var on = st.slot && st.slot.start === s.start; return h('button', { type: 'button', class: 'slot' + (on ? ' sel' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: function () { st.slot = s; render(card(2, stepTerm())); } }, s.t); }))]);
+    return h('div', { class: 'um-body' }, h('div', { class: 'term' }, calBox, hours),
+      navBar({ on: function () { render(card(1, stepType())); toTop(); } }, { label: st.slot ? 'Dalej · ' + st.slot.t : 'Dalej', disabled: !st.slot, on: function () { render(card(3, stepData())); toTop(); } }));
   }
   // wolne terminy: pamiętamy wyniki (2 min) i pobieramy je z wyprzedzeniem dla wszystkich rodzajów spotkań – kliknięcie pokazuje kalendarz od razu
   var slotCache = {};
@@ -168,76 +191,90 @@
   }
   function loadSlots() {
     var want = st.type.id + '|' + st.adv;
-    st.loading = true; st.days = {}; st.month = null; st.day = null;
-    render(card(1, step1()));
+    st.loading = true; st.days = {}; st.month = null; st.day = null; st.slot = null;
+    render(card(2, stepTerm()));
     fetchSlots(st.type.id, st.adv).then(function (r) {
       if (!st.type || st.type.id + '|' + st.adv !== want) return;   // klient zdążył wybrać coś innego
-      st.days = r.days || {}; st.loading = false; render(card(1, step1()));
+      st.days = r.days || {}; st.loading = false;
+      var keys = Object.keys(st.days).sort(); st.day = keys[0] || null;
+      render(card(2, stepTerm()));
     }).catch(function (e) { st.loading = false; fail(e.message); });
   }
-  function card(step, body) { return h('div', { class: 'um-card' }, top(step), body); }
 
-  // ---------- krok 2: dane ----------
-  var form = { name: '', email: '', phone: '', nip: '', address: '', topic: '', consent: false, terms: false };
-  function summary() {
+  // ---------- krok 3: opis sprawy i dane ----------
+  var TOPICS = ['Forma opodatkowania', 'Podatek VAT', 'PIT / CIT', 'Założenie lub przekształcenie firmy', 'Nieruchomości', 'Darowizny i spadki', 'Kontrola lub postępowanie', 'Inne'];
+  var form = { name: '', email: '', phone: '', nip: '', address: '', topic: '', topics: [], consent: false, terms: false };
+  function termStrip() {
     var d = new Date(st.slot.start), end = new Date(d.getTime() + st.type.duration_min * 60000);
-    var advId = st.adv !== 'any' ? st.adv : (st.slot.advisors.length === 1 ? st.slot.advisors[0] : null);
+    var advId = st.adv !== 'any' ? st.adv : (st.slot.advisors && st.slot.advisors.length === 1 ? st.slot.advisors[0] : null);
     var a = advId ? cfg.advisors.filter(function (x) { return x.id === advId; })[0] : null;
-    return h('div', { class: 'sum' },
-      h('div', { class: 'd' }, h('div', { class: 'dd' }, h('small', null, d.toLocaleDateString('pl-PL', { weekday: 'short' })), h('b', null, String(d.getDate()))),
-        h('div', null, h('b', null, st.type.name), h('div', { style: 'font-size:13px;color:#C9CCD1' }, d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) + '–' + end.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) + ', ' + longDay(isoDay(d))))),
-      h('p', null, (st.type.ask_address ? 'Miejsce: u Ciebie w firmie (adres podaj poniżej)' : st.type.mode === 'office' ? 'Miejsce: ' + (st.type.place || '') : st.type.mode === 'phone' ? 'Zadzwonimy na podany numer.' : 'Spotkanie online – link do Google Meet przyjdzie w e-mailu.'),
-        h('br'), 'Doradca: ' + (a ? a.name : 'pierwszy wolny doradca podatkowy')),
-      h('p', null, h('a', { href: '#', onclick: function (e) { e.preventDefault(); render(card(1, step1())); } }, 'Zmień termin')));
+    return h('div', { class: 'strip' },
+      h('div', { class: 'dd' }, h('small', null, d.toLocaleDateString('pl-PL', { weekday: 'short' })), h('b', null, String(d.getDate()))),
+      h('div', { class: 'strip-t' }, h('b', null, st.type.name),
+        h('span', null, longDay(isoDay(d)) + ', ' + d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) + '–' + end.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) + ' · ' + (a ? a.name : 'pierwszy wolny doradca') + ' · ' + whereTxt(st.type))),
+      h('button', { class: 'lnk', type: 'button', onclick: function () { render(card(2, stepTerm())); toTop(); } }, 'Zmień'));
   }
-  function step2(err) {
-    var inp = function (k, label, type, auto, ph) {
-      var el = h(k === 'topic' ? 'textarea' : 'input', { id: 'f-' + k, type: type || null, autocomplete: auto || null, placeholder: ph || null, oninput: function (e) { form[k] = e.target.value; } });
+  function stepData(err) {
+    var inp = function (k, label, type, auto, ph, req) {
+      var el = h(k === 'topic' ? 'textarea' : 'input', { id: 'f-' + k, type: type || null, autocomplete: auto || null, placeholder: ph || null, required: req || null, oninput: function (e) { form[k] = e.target.value; } });
       el.value = form[k];
       return h('div', { class: 'fl' }, h('label', { for: 'f-' + k }, label), el);
     };
     var hp = h('input', { class: 'hp', name: 'website', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true' });
-    var btn = h('button', { class: 'btn', type: 'submit', style: 'width:100%' }, 'Potwierdź rezerwację');
-    var f = h('form', { onsubmit: function (e) {
+    var chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Temat konsultacji' }, TOPICS.map(function (t) {
+      var on = form.topics.indexOf(t) >= 0;
+      return h('button', { type: 'button', class: 'chip' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: function (e) {
+        var i = form.topics.indexOf(t); if (i >= 0) form.topics.splice(i, 1); else form.topics.push(t);
+        e.currentTarget.classList.toggle('on'); e.currentTarget.setAttribute('aria-pressed', form.topics.indexOf(t) >= 0 ? 'true' : 'false');
+      } }, t);
+    }));
+    var price = priceOf(st.type);
+    var f = h('form', { id: 'um-form', class: 'data', onsubmit: function (e) {
       e.preventDefault();
-      if (st.type.ask_address && form.address.trim().length < 6) return render(card(2, step2('Podaj adres, pod którym ma się odbyć spotkanie.')));
-      if (!form.consent) return render(card(2, step2('Zaznacz zgodę na przetwarzanie danych.')));
-      if (priceOf(st.type) > 0 && !form.terms) return render(card(2, step2('Zaakceptuj regulamin konsultacji.')));
-      btn.disabled = true; btn.textContent = 'Rezerwuję…';
-      api('book', { type_id: st.type.id, advisor: st.adv, only: ONLY || undefined, address: st.type.ask_address ? form.address : undefined, start: st.slot.start, name: form.name, email: form.email, phone: form.phone, nip: form.nip, topic: form.topic, consent: true, platnosc: PAYMODE, terms: priceOf(st.type) > 0 && form.terms, hp: hp.value, ms: Date.now() - openedAt, channel: CHANNEL })
+      if (st.type.ask_address && form.address.trim().length < 6) return render(card(3, stepData('Podaj adres, pod którym ma się odbyć spotkanie.')));
+      if (!form.consent) return render(card(3, stepData('Zaznacz zgodę na przetwarzanie danych.')));
+      if (price > 0 && !form.terms) return render(card(3, stepData('Zaakceptuj regulamin konsultacji.')));
+      var b = root.querySelector('.um-next'); if (b) { b.disabled = true; b.querySelector('.l').textContent = 'Rezerwuję…'; }
+      var topic = [form.topics.length ? 'Temat: ' + form.topics.join(', ') : '', form.topic.trim()].filter(Boolean).join('\n');
+      api('book', { type_id: st.type.id, advisor: st.adv, only: ONLY || undefined, address: st.type.ask_address ? form.address : undefined, start: st.slot.start, name: form.name, email: form.email, phone: form.phone, nip: form.nip, topic: topic, consent: true, platnosc: PAYMODE, terms: price > 0 && form.terms, hp: hp.value, ms: Date.now() - openedAt, channel: CHANNEL })
         .then(function (r) {
           if (r.meeting) r.meeting._terms = form.terms;
           // sygnał dla strony osadzającej (pomiar konwersji Google Ads na rkdp.pl / m2tax.pl) – bez danych osobowych
-          if (inFrame) window.parent.postMessage({ type: 'rkdp-umow-booked', rodzaj: st.type.name, kwota: priceOf(st.type) || 0 }, '*');
-          render(card(3, done(r.meeting, r.mailed))); toTop();
+          if (inFrame) window.parent.postMessage({ type: 'rkdp-umow-booked', rodzaj: st.type.name, kwota: price || 0 }, '*');
+          render(card(4, done(r.meeting, r.mailed))); toTop();
         })
         .catch(function (e) {
-          if (/zajęt/i.test(e.message)) { st.slot = null; loadSlots(); setTimeout(function () { alertBox(e.message); }, 50); return; }
-          render(card(2, step2(e.message)));
+          if (/zajęt/i.test(e.message)) { loadSlots(); setTimeout(function () { alertBox(e.message); }, 50); return; }
+          render(card(3, stepData(e.message)));
         });
     } },
-      err ? h('p', { class: 'err', role: 'alert' }, err) : null,
-      inp('name', 'Imię i nazwisko', 'text', 'name'),
-      inp('email', 'E-mail', 'email', 'email'),
-      inp('phone', 'Telefon (opcjonalnie)', 'tel', 'tel'),
-      inp('nip', 'NIP firmy (opcjonalnie)', 'text', 'off', 'jeśli spotkanie dotyczy firmy'),
-      st.type.ask_address ? inp('address', 'Adres spotkania (siedziba firmy)', 'text', 'street-address', 'ulica, numer, kod pocztowy, miejscowość') : null,
-      inp('topic', 'W jakiej sprawie? (krótko – pomoże nam się przygotować)', null, null, 'np. sprzedaż mieszkania, kontrola z urzędu skarbowego, wybór formy opodatkowania'),
-      hp,
-      h('label', { class: 'consent' }, h('input', { type: 'checkbox', checked: form.consent, onchange: function (e) { form.consent = e.target.checked; } }), h('span', null,
-        'Zgadzam się na przetwarzanie moich danych w celu umówienia i przeprowadzenia spotkania. Administratorem danych jest kancelaria doradcy podatkowego, z którym odbędzie się spotkanie (RKDP spółka doradztwa podatkowego sp. z o.o. albo M2 TAX Doradcy Podatkowi). Dane nie są wykorzystywane do marketingu. ', h('a', { href: PRIVACY, target: '_blank', rel: 'noopener' }, 'Polityka prywatności'))),
-      priceOf(st.type) > 0 ? [
-        h('div', { class: 'cost' }, h('b', null, 'Koszt konsultacji: ' + zl(priceOf(st.type)) + ' brutto'),
-          h('span', null, 'Możesz zapłacić online od razu po umówieniu (BLIK, szybki przelew, karta) albo po spotkaniu – płatność z góry nie jest obowiązkowa.')),
-        h('label', { class: 'consent' }, h('input', { type: 'checkbox', checked: form.terms, onchange: function (e) { form.terms = e.target.checked; } }), h('span', null,
+      h('section', { class: 'um-panel' },
+        h('h2', null, 'Opisz sprawę'), h('p', { class: 'sub' }, 'Dzięki temu doradca przygotuje się do rozmowy.'),
+        h('p', { class: 'fl-l' }, 'Temat konsultacji'), chips,
+        inp('topic', 'Kilka słów o sprawie (opcjonalnie)', null, null, 'np. prowadzę JDG na ryczałcie i zastanawiam się nad spółką; kontrola z urzędu skarbowego'),
+        st.type.ask_address ? inp('address', 'Adres spotkania (siedziba firmy)', 'text', 'street-address', 'ulica, numer, kod pocztowy, miejscowość', true) : null),
+      h('section', { class: 'um-panel' },
+        h('h2', null, 'Twoje dane'), h('p', { class: 'sub' }, 'Na ten adres wyślemy potwierdzenie i link do spotkania.'),
+        inp('name', 'Imię i nazwisko', 'text', 'name', null, true),
+        h('div', { class: 'two' }, inp('email', 'E-mail', 'email', 'email', null, true), inp('phone', 'Telefon (opcjonalnie)', 'tel', 'tel')),
+        inp('nip', 'NIP firmy (opcjonalnie)', 'text', 'off', 'jeśli spotkanie dotyczy firmy'),
+        hp,
+        price > 0 ? h('div', { class: 'cost' }, h('b', null, 'Koszt konsultacji: ' + zl(price) + ' brutto'),
+          h('span', null, 'Możesz zapłacić online od razu po umówieniu (BLIK, szybki przelew, karta) albo po spotkaniu – płatność z góry nie jest obowiązkowa.')) : null,
+        h('label', { class: 'consent' }, h('input', { type: 'checkbox', checked: form.consent, onchange: function (e) { form.consent = e.target.checked; } }), h('span', null,
+          'Zgadzam się na przetwarzanie moich danych w celu umówienia i przeprowadzenia spotkania. Administratorem danych jest kancelaria doradcy podatkowego, z którym odbędzie się spotkanie (RKDP spółka doradztwa podatkowego sp. z o.o. albo M2 TAX Doradcy Podatkowi). Dane nie są wykorzystywane do marketingu. ', h('a', { href: PRIVACY, target: '_blank', rel: 'noopener' }, 'Polityka prywatności'))),
+        price > 0 ? h('label', { class: 'consent' }, h('input', { type: 'checkbox', checked: form.terms, onchange: function (e) { form.terms = e.target.checked; } }), h('span', null,
           'Akceptuję ', h('a', { href: TERMS, target: '_blank', rel: 'noopener' }, 'Regulamin konsultacji'), ' i ', h('a', { href: PRIVACY, target: '_blank', rel: 'noopener' }, 'Politykę prywatności'),
-          '. Usługodawcą jest M2 TAX Doradcy Podatkowi Otręba Ruszniak sp. p. (NIP 8993058189). Proszę o wykonanie usługi przed upływem 14 dni na odstąpienie od umowy i przyjmuję do wiadomości, że po jej pełnym wykonaniu utracę prawo odstąpienia.'))] : null,
-      h('div', { class: 'sticky' }, btn));
-    return h('div', { class: 'form' }, f, summary());
+          '. Usługodawcą jest M2 TAX Doradcy Podatkowi Otręba Ruszniak sp. p. (NIP 8993058189). Proszę o wykonanie usługi przed upływem 14 dni na odstąpienie od umowy i przyjmuję do wiadomości, że po jej pełnym wykonaniu utracę prawo odstąpienia.')) : null));
+    return h('div', { class: 'um-body' },
+      termStrip(),
+      err ? h('p', { class: 'err', role: 'alert' }, err) : null,
+      f,
+      navBar({ on: function () { render(card(2, stepTerm())); toTop(); } }, { label: 'Umów spotkanie', submit: true, form: 'um-form' }));
   }
-  function alertBox(msg) { var p = h('p', { class: 'err', role: 'alert', style: 'margin:12px 22px 0' }, msg); var c = root.querySelector('.um-top'); if (c) c.after(p); }
+  function alertBox(msg) { var p = h('p', { class: 'err', role: 'alert', style: 'margin:0 0 14px' }, msg); var c = root.querySelector('.um-body'); if (c) c.prepend(p); }
 
-  // ---------- krok 3: gotowe ----------
+  // ---------- krok 4: gotowe ----------
   function gcalLink(m) {
     var f = function (iso) { return new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); };
     var p = new URLSearchParams({ action: 'TEMPLATE', text: 'Spotkanie z doradcą podatkowym – ' + m.type, dates: f(m.start) + '/' + f(m.end),
@@ -245,21 +282,21 @@
     return 'https://calendar.google.com/calendar/render?' + p.toString();
   }
   function done(m, mailed) {
-    return h('div', { class: 'done' },
+    return h('div', { class: 'um-body' }, h('div', { class: 'um-panel done' },
       h('div', { class: 'ok', html: ICON.ok }),
       h('h2', null, 'Spotkanie umówione'),
       h('p', { class: 'hint' }, mailed ? 'Wysłaliśmy potwierdzenie na Twój e-mail (sprawdź też folder Oferty / Spam). Dzień wcześniej przypomnimy o spotkaniu.' : 'Spotkanie jest zapisane. Jeśli nie dostaniesz e-maila w ciągu kilku minut – zadzwoń: 883 643 565.'),
       details(m),
       m.price > 0 && !m.paid ? payBox(m, true) : null,
       h('div', { class: 'acts' }, h('a', { class: 'btn', href: gcalLink(m), target: '_blank', rel: 'noopener' }, 'Dodaj do Kalendarza Google'),
-        EMBED ? h('button', { class: 'btn out', type: 'button', onclick: close }, 'Zamknij') : null));
+        EMBED ? h('button', { class: 'btn out', type: 'button', onclick: close }, 'Zamknij') : null)));
   }
   function details(m) {
     return h('div', { class: 'kv' },
       h('span', null, 'Termin'), h('b', null, fullWhen(m.start, m.end)),
       h('span', null, 'Rodzaj'), h('b', null, m.type || 'Spotkanie'),
       h('span', null, 'Doradca'), h('b', null, (m.advisors || []).map(function (a) { return a.name; }).join(', ') || '—'),
-      m.price > 0 ? [h('span', null, 'Koszt'), h('b', null, zl(m.price) + (m.paid ? ' – opłacone ✓' : ''))] : null,
+      m.price > 0 ? [h('span', null, 'Koszt'), h('b', null, zl(m.price) + (m.paid ? ' – opłacone' : ''))] : null,
       h('span', null, m.mode === 'office' ? 'Miejsce' : 'Gdzie'),
       h('b', null, m.mode === 'office' ? [m.place || '', m.map_url ? [' · ', h('a', { href: m.map_url, target: '_blank', rel: 'noopener' }, 'mapa')] : null] : m.mode === 'phone' ? 'rozmowa telefoniczna' : (m.meet_url ? h('a', { href: m.meet_url, target: '_blank', rel: 'noopener' }, 'Google Meet – link do spotkania') : 'Google Meet (link w e-mailu)')));
   }
@@ -273,15 +310,15 @@
   }
   function showManage(m, days) {
     var cancelled = m.status === 'cancelled';
-    var body = h('div', { class: 'done' },
-      cancelled ? h('h2', null, 'Spotkanie odwołane') : h('h2', null, 'Twoje spotkanie'),
+    var body = h('div', { class: 'um-body' }, h('div', { class: 'um-panel done' },
+      cancelled ? h('h2', null, 'Spotkanie odwołane') : h('h2', null, 'Szczegóły spotkania'),
       details(m),
       !cancelled && m.price > 0 && !m.paid ? payBox(m, false) : null,
       cancelled ? h('div', { class: 'acts' }, h('a', { class: 'btn', href: location.pathname + (EMBED ? '?embed=1' : '') }, 'Umów nowy termin'))
         : m.can_change ? h('div', { class: 'acts' },
           days ? h('button', { class: 'btn', type: 'button', onclick: function () { pickNew(m, days); } }, 'Zmień termin') : null,
           h('button', { class: 'btn ghost', type: 'button', onclick: function () { askCancel(m); } }, 'Odwołaj spotkanie'))
-          : h('p', { class: 'hint' }, 'Zmiana terminu jest możliwa najpóźniej 2 godziny przed spotkaniem. Zadzwoń: 883 643 565.'));
+          : h('p', { class: 'hint' }, 'Zmiana terminu jest możliwa najpóźniej 2 godziny przed spotkaniem. Zadzwoń: 883 643 565.')));
     render(card(0, body));
   }
   // ---------- płatność online (dobrowolna) – Przelewy24, konto M2 TAX ----------
@@ -289,7 +326,7 @@
     var box = h('div', { class: 'pay' }, h('p', { class: 'hint' }, 'Sprawdzam płatność…'));
     payApi('info', { token: m.token || TOKEN }).then(function (i) {
       box.innerHTML = '';
-      if (i.paid) return add(box, h('p', { class: 'paid' }, '✓ Konsultacja opłacona – dziękujemy!'));
+      if (i.paid) return add(box, h('p', { class: 'paid' }, 'Konsultacja opłacona – dziękujemy!'));
       if (i.pending && RETURNED) return add(box, h('p', { class: 'hint' }, 'Płatność jest potwierdzana przez Przelewy24 – to zwykle kilkanaście sekund. Odśwież stronę za chwilę.'));
       if (!i.can_pay) return add(box, h('p', { class: 'hint' }, 'Koszt konsultacji: ' + zl(i.amount) + '. Płatność online jest chwilowo niedostępna – zapłacisz po spotkaniu.'));
       var ok = !!m._terms, chk = h('input', { type: 'checkbox', checked: ok, onchange: function (e) { ok = e.target.checked; } });
@@ -311,32 +348,32 @@
   }
 
   function askCancel(m) {
-    var reason = h('textarea', { placeholder: 'Powód (opcjonalnie)', style: 'width:100%;min-height:80px;border-radius:12px;border:1.5px solid #E7E2D8;padding:12px;font:inherit' });
-    var btn = h('button', { class: 'btn', type: 'button', style: 'background:#9B1C1C', onclick: function () {
+    var reason = h('textarea', { class: 'reason', placeholder: 'Powód (opcjonalnie)' });
+    var btn = h('button', { class: 'btn danger', type: 'button', onclick: function () {
       btn.disabled = true;
       api('cancel', { token: TOKEN, reason: reason.value }).then(function (r) { showManage(r.meeting, null); }).catch(function (e) { btn.disabled = false; alertBox(e.message); });
     } }, 'Tak, odwołaj spotkanie');
-    render(card(0, h('div', { class: 'done' }, h('h2', null, 'Odwołać spotkanie?'), details(m), reason,
-      h('div', { class: 'acts', style: 'margin-top:14px' }, h('button', { class: 'btn out', type: 'button', onclick: function () { showManage(m, null); manage(); } }, 'Wróć'), btn))));
+    render(card(0, h('div', { class: 'um-body' }, h('div', { class: 'um-panel done' }, h('h2', null, 'Odwołać spotkanie?'), details(m), reason,
+      h('div', { class: 'acts', style: 'margin-top:14px' }, h('button', { class: 'btn out', type: 'button', onclick: function () { showManage(m, null); manage(); } }, 'Wróć'), btn)))));
   }
   function pickNew(m, days) {
     var keys = Object.keys(days).sort(), sel = null, day = keys[0];
     function draw() {
-      var b = h('div', { class: 'done', style: 'max-width:760px' }, h('h2', null, 'Wybierz nowy termin'), h('p', { class: 'hint' }, 'Obecnie: ' + fullWhen(m.start, m.end)),
+      var b = h('div', { class: 'um-body' }, h('div', { class: 'um-panel done wide' }, h('h2', null, 'Wybierz nowy termin'), h('p', { class: 'hint' }, 'Obecnie: ' + fullWhen(m.start, m.end)),
         !keys.length ? h('p', { class: 'hint' }, 'Brak wolnych terminów – zadzwoń: 883 643 565.') : [
-          h('div', { class: 'slots', style: 'flex-direction:row;flex-wrap:wrap;max-height:none;justify-content:center;margin:12px 0' }, keys.slice(0, 21).map(function (k) {
-            return h('button', { type: 'button', class: 'slot' + (k === day ? ' sel' : ''), style: 'padding:0 12px', onclick: function () { day = k; sel = null; draw(); } }, new Date(k + 'T12:00').toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'numeric' }));
+          h('div', { class: 'chips center' }, keys.slice(0, 21).map(function (k) {
+            return h('button', { type: 'button', class: 'chip' + (k === day ? ' on' : ''), onclick: function () { day = k; sel = null; draw(); } }, new Date(k + 'T12:00').toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'numeric' }));
           })),
           h('p', { class: 'lbl' }, longDay(day)),
-          h('div', { class: 'slots', style: 'flex-direction:row;flex-wrap:wrap;max-height:none;justify-content:center' }, (days[day] || []).map(function (s) {
-            return h('button', { type: 'button', class: 'slot' + (sel === s.start ? ' sel' : ''), style: 'min-width:84px', onclick: function () { sel = s.start; draw(); } }, s.t);
+          h('div', { class: 'chips center' }, (days[day] || []).map(function (s) {
+            return h('button', { type: 'button', class: 'chip t' + (sel === s.start ? ' on' : ''), onclick: function () { sel = s.start; draw(); } }, s.t);
           })),
           h('div', { class: 'acts', style: 'margin-top:18px' }, h('button', { class: 'btn out', type: 'button', onclick: function () { showManage(m, days); } }, 'Wróć'),
             h('button', { class: 'btn', type: 'button', disabled: !sel, onclick: function (e) {
               e.target.disabled = true;
               api('reschedule', { token: TOKEN, start: sel }).then(function (r) { showManage(r.meeting, null); alertBox('Termin zmieniony – wysłaliśmy potwierdzenie na e-mail.'); })
                 .catch(function (er) { e.target.disabled = false; alertBox(er.message); });
-            } }, 'Zapisz nowy termin'))]);
+            } }, 'Zapisz nowy termin'))]));
       render(card(0, b));
     }
     draw();
@@ -356,7 +393,7 @@
     var wantT = norm(q.get('typ')), wantA = norm(q.get('doradca'));
     if (wantT) st.type = cfg.types.filter(function (t) { return t.id === q.get('typ') || norm(t.name).indexOf(wantT) >= 0; })[0] || null;
     if (wantA) { var a = cfg.advisors.filter(function (x) { return x.id === q.get('doradca') || norm(x.name).indexOf(wantA) >= 0; })[0]; if (a) st.adv = a.id; }
-    if (st.type) loadSlots(); else render(card(1, step1()));
+    if (st.type) loadSlots(); else render(card(1, stepType()));
     cfg.types.forEach(function (t) { fetchSlots(t.id, st.adv).catch(function () {}); });
   }).catch(function (e) { fail(e.message); });
 })();
