@@ -3,7 +3,7 @@ import { h } from '../ui.js';
 import { state } from '../store.js';
 import { TERMS_VERSION } from '../regulamin.js';
 
-export const APP_VERSION = '2.11';
+export const APP_VERSION = '2.12';
 export const APP_DATE = '2026-12-17';
 const DOCS_DATE = '2 listopada 2026 r.';
 
@@ -95,6 +95,9 @@ export const RODO = [
 
 // historia zmian – od pierwszej wersji (najnowsze na górze)
 const NEWS = [
+  ['2.12', '17 grudnia 2026', [
+    'Nowy, spokojniejszy wygląd całej aplikacji: czcionka Inter (z naszego serwera), lżejsze pogrubienia, cienkie linie, bez napisów wersalikami. Tryb ciemny w neutralnych, grafitowych szarościach z jasnym akcentem zamiast czerni z błękitem; na pulpicie bez błękitnego pasa.',
+  ]],
   ['2.11', '17 grudnia 2026', [
     'Nowy kalendarz rezerwacji dla klientów (rkdp.pl, m2tax.pl i link app.ruszniak.io/umow): cztery kroki – rodzaj spotkania, termin, dane, potwierdzenie – z paskiem postępu; klient może zaznaczyć tematy konsultacji (VAT, PIT / CIT, nieruchomości…), które trafiają do opisu spotkania. Wygląd dopasowany do strony, z której klient się umawia.',
     'Spotkania: czytelniejsza lista na telefonie – nazwisko w jednym wierszu, pod nim forma (Meet / stacjonarnie / telefon) i temat, krótkie etykiety źródła, ostrzeżenie „2 rezerwacje tego dnia” przy podwójnej rezerwacji, przycisk „Dołącz” w dniu spotkania online. Filtry w jednym wierszu z przełącznikiem „Tylko moje”, a przy każdym dniu liczba spotkań.',
