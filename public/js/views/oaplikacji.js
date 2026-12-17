@@ -3,8 +3,8 @@ import { h } from '../ui.js';
 import { state } from '../store.js';
 import { TERMS_VERSION } from '../regulamin.js';
 
-export const APP_VERSION = '2.10';
-export const APP_DATE = '2026-12-15';
+export const APP_VERSION = '2.11';
+export const APP_DATE = '2026-12-17';
 const DOCS_DATE = '2 listopada 2026 r.';
 
 const OWNER = 'RKDP spółka doradztwa podatkowego sp. z o.o. z siedzibą w Ozorzycach (ul. Czereśniowa 28d, 55-010 Ozorzyce), KRS 0000812185, NIP 8992871126, REGON 384812329';
@@ -95,6 +95,10 @@ export const RODO = [
 
 // historia zmian – od pierwszej wersji (najnowsze na górze)
 const NEWS = [
+  ['2.11', '17 grudnia 2026', [
+    'Nowy kalendarz rezerwacji dla klientów (rkdp.pl, m2tax.pl i link app.ruszniak.io/umow): cztery kroki – rodzaj spotkania, termin, dane, potwierdzenie – z paskiem postępu; klient może zaznaczyć tematy konsultacji (VAT, PIT / CIT, nieruchomości…), które trafiają do opisu spotkania. Wygląd dopasowany do strony, z której klient się umawia.',
+    'Po awarii poczty (14–17 grudnia) klienci z nadchodzącymi spotkaniami dostali ponownie potwierdzenia z linkami.',
+  ]],
   ['2.10', '15 grudnia 2026', [
     'Nowa instrukcja dla klientów: „Rejestracja spółki w KRS (PRS)” (Dokumenty i narzędzia → Instrukcje dla klientów) – od dokumentów od notariusza do złożenia wniosku w Portalu Rejestrów Sądowych, ze zrzutami ekranu z oficjalnych instrukcji PRS i generatorem załączników: klient wpisuje dane spółki, a oświadczenie o wniesieniu wkładów, lista wspólników, zgody i lista adresów do doręczeń zarządu oraz uchwała o powołaniu zarządu tworzą się automatycznie (Word lub PDF).',
     'Nowy wygląd trybu ciemnego (przełącznik jasny/ciemny u góry, obok wyszukiwarki): neutralna czerń zamiast granatu, pastelowy błękit jako kolor akcentu (aktywna pozycja menu, liczniki, przyciski, zaznaczenia w tabeli rozliczeń), zaokrąglone przyciski, czcionka Poppins. Na pulpicie powitanie na błękitnym pasie, w Rozliczeniach pierwszy kafel z dużą liczbą rozliczonych klientów. Tryb jasny bez zmian.',
