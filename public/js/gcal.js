@@ -141,7 +141,27 @@ export function gcalAgendaCard({ days = 7 } = {}) {
       try { ({ items } = await call('events', cur ? { days, member: cur } : { days })); } catch (e) { if (cached) return; throw e; }
       lsSet(key, items);
       if (want !== cur) return;
-      if (!cached || JSON.stringify(cached) !== JSON.stringify(items)) draw(items);
+      const fresh = await linkMeetings(items).catch(() => false);
+      if (!cached || fresh || JSON.stringify(cached) !== JSON.stringify(items)) draw(items);
+    };
+    // spotkania umówione w aplikacji: po kliknięciu otwieramy je w aplikacji (nie w Kalendarzu Google) – dopasowanie po godzinie i nazwisku klienta
+    let meetMap = null;
+    const linkMeetings = async items => {
+      const timed = items.filter(e => !e.allDay && e.start);
+      if (!timed.length) return false;
+      if (!meetMap) {
+        meetMap = new Map();
+        const from = new Date(); from.setHours(0, 0, 0, 0);
+        const { data } = await sb.from('meetings').select('id,start_at,client_name,title').gte('start_at', from.toISOString())
+          .lte('start_at', new Date(from.getTime() + (days + 1) * 86400000).toISOString()).neq('status', 'cancelled').limit(300);
+        for (const m of data || []) { const k = Date.parse(m.start_at); if (!meetMap.has(k)) meetMap.set(k, []); meetMap.get(k).push(m); }
+      }
+      const low = t => String(t || '').toLowerCase().trim();
+      for (const e of timed) {
+        const ms = (meetMap.get(Date.parse(e.start)) || []).filter(m => { const t = low(e.title); return (m.client_name && t.includes(low(m.client_name))) || (m.title && t.includes(low(m.title))); });
+        if (ms.length) { e.app = '#/spotkania/' + ms[0].id; e.appId = ms[0].id; }
+      }
+      return true;
     };
     const draw = all => {
       const today0 = new Date().toLocaleDateString('sv-SE'), nowIso = new Date(Date.now() - 12 * 3600000).toISOString();
@@ -157,7 +177,7 @@ export function gcalAgendaCard({ days = 7 } = {}) {
       const label = k => k === todayK ? 'Dziś' : k === tom ? 'Jutro' : DAY.format(new Date(k + 'T12:00:00'));
       put(listBox, h('div', { class: 'gc-days' }, ...(items.length ? [...byDay.entries()].slice(0, 8).map(([k, es]) => h('div', { class: 'gc-day' + (k === todayK ? ' today' : '') },
         h('div', { class: 'gc-dl' }, label(k)),
-        h('div', { class: 'gc-evs' }, ...es.map(e => h(cur ? 'div' : 'a', { class: 'gc-ev', 'data-s': e.allDay ? '' : e.start, 'data-e': e.allDay ? '' : (e.end || ''), ...(cur ? {} : { href: e.link || '#', target: '_blank', rel: 'noopener' }) },
+        h('div', { class: 'gc-evs' }, ...es.map(e => h(e.app || !cur ? 'a' : 'div', { class: 'gc-ev', 'data-s': e.allDay ? '' : e.start, 'data-e': e.allDay ? '' : (e.end || ''), ...(e.app ? { href: e.app, title: 'Otwórz spotkanie w aplikacji', onclick: ev => { if (ev.target.closest('.gc-meet')) return; ev.preventDefault(); import('./spotkania.js').then(m => m.openMeeting(e.appId)); } } : cur ? {} : { href: e.link || '#', target: '_blank', rel: 'noopener', title: 'Otwórz w Kalendarzu Google' }) },
           h('span', { class: 'gc-t' }, e.allDay ? 'cały dzień' : HM.format(new Date(e.start))),
           h('span', { class: 'gc-n' }, e.title, h('em', { class: 'gc-st' }), e.location ? h('small', {}, e.location) : null),
           e.meet ? h('a', { class: 'gc-meet', href: e.meet, target: '_blank', rel: 'noopener', onclick: ev => ev.stopPropagation() }, 'Meet') : null)))))

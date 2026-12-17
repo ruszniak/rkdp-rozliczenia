@@ -97,6 +97,8 @@ export const RODO = [
 const NEWS = [
   ['2.11', '17 grudnia 2026', [
     'Nowy kalendarz rezerwacji dla klientów (rkdp.pl, m2tax.pl i link app.ruszniak.io/umow): cztery kroki – rodzaj spotkania, termin, dane, potwierdzenie – z paskiem postępu; klient może zaznaczyć tematy konsultacji (VAT, PIT / CIT, nieruchomości…), które trafiają do opisu spotkania. Wygląd dopasowany do strony, z której klient się umawia.',
+    'Pulpit → Kalendarz: kliknięcie spotkania umówionego w aplikacji otwiera je w aplikacji (link Meet dalej otwiera Meet).',
+    'Umów spotkanie (w aplikacji): nowe, nieobowiązkowe pole „NIP firmy” – podpowiada się z karty klienta i trafia do szczegółów spotkania. W formularzu dla klientów pole NIP też jest opcjonalne.',
     'Po awarii poczty (14–17 grudnia) klienci z nadchodzącymi spotkaniami dostali ponownie potwierdzenia z linkami.',
   ]],
   ['2.10', '15 grudnia 2026', [

@@ -68,9 +68,11 @@ export async function openMeetingDialog(opts = {}) {
   // klienci do podpowiedzi (RKDP + M2 TAX widoczni dla tej osoby)
   let clients = [];
   Promise.all([
-    sb.from('clients').select('id,name,email,phone').neq('status', 'zakonczony').order('name').limit(3000),
-    sb.from('m2_clients').select('id,name,email,phone,firm').eq('firm', 'm2').order('name').limit(3000),
-  ]).then(([a, b]) => { clients = [...(a.data || []).map(c => ({ ...c, kind: 'rkdp' })), ...(b.data || []).map(c => ({ ...c, kind: 'm2' }))]; }).catch(() => {});
+    sb.from('clients').select('id,name,email,phone,nip').neq('status', 'zakonczony').order('name').limit(3000),
+    sb.from('m2_clients').select('id,name,email,phone,firm,nip').eq('firm', 'm2').order('name').limit(3000),
+  ]).then(([a, b]) => { clients = [...(a.data || []).map(c => ({ ...c, kind: 'rkdp' })), ...(b.data || []).map(c => ({ ...c, kind: 'm2' }))];
+    const cur = clients.find(c => (st.client.id && c.id === st.client.id) || (st.client.m2 && c.id === st.client.m2));
+    if (cur?.nip && !cNip.value) cNip.value = cur.nip; }).catch(() => {});
 
   const body = h('div', { class: 'sp-dlg' });
   const left = h('div', { class: 'sp-dlg-l' }), right = h('div', { class: 'sp-dlg-r' });
@@ -86,8 +88,9 @@ export async function openMeetingDialog(opts = {}) {
   const cName = h('input', { class: 'input', placeholder: 'Wpisz nazwę klienta albo imię i nazwisko', autocomplete: 'off' });
   const cEmail = h('input', { class: 'input', type: 'email', placeholder: 'e-mail klienta' });
   const cPhone = h('input', { class: 'input', type: 'tel', placeholder: 'telefon' });
+  const cNip = h('input', { class: 'input', inputmode: 'numeric', placeholder: 'NIP firmy (opcjonalnie)', autocomplete: 'off', style: { marginTop: '8px' } });
   const sugg = h('div', { class: 'sp-sugg', hidden: true });
-  cName.value = st.client.name; cEmail.value = st.client.email; cPhone.value = st.client.phone;
+  cName.value = st.client.name; cEmail.value = st.client.email; cPhone.value = st.client.phone; cNip.value = opts.nip || '';
   cName.addEventListener('input', () => {
     st.client = { ...st.client, name: cName.value, id: null, m2: null };
     const q = cName.value.trim().toLowerCase();
@@ -95,7 +98,7 @@ export async function openMeetingDialog(opts = {}) {
     sugg.hidden = !list.length;
     put(sugg, ...list.map(c => h('button', { type: 'button', onclick: () => {
       st.client = { id: c.kind === 'rkdp' ? c.id : null, m2: c.kind === 'm2' ? c.id : null, name: c.name, email: c.email || '', phone: c.phone || '' };
-      cName.value = c.name; cEmail.value = c.email || ''; cPhone.value = c.phone || ''; sugg.hidden = true; drawNotify();
+      cName.value = c.name; cEmail.value = c.email || ''; cPhone.value = c.phone || ''; cNip.value = c.nip || ''; sugg.hidden = true; drawNotify();
     } }, h('b', {}, c.name), h('span', { class: `firm-tag firm-${c.kind}` }, c.kind === 'm2' ? 'M2 TAX' : 'RKDP'), c.email ? h('small', {}, c.email) : null)));
   });
   cName.addEventListener('blur', () => setTimeout(() => { sugg.hidden = true; }, 200));
@@ -215,7 +218,7 @@ export async function openMeetingDialog(opts = {}) {
       st.priv ? h('div', { class: 'field' }, h('span', {}, 'Co'), kindBox) : null,
       st.priv ? h('label', { class: 'field' }, h('span', {}, 'Tytuł'), titleIn)
         : h('div', { class: 'field sp-client' }, h('span', {}, 'Klient'), h('div', { style: { position: 'relative' } }, cName, sugg),
-          h('div', { class: 'sp-row2' }, cEmail, cPhone)),
+          h('div', { class: 'sp-row2' }, cEmail, cPhone), cNip),
       !st.priv ? h('div', { class: 'field' }, h('span', {}, 'Rodzaj'), typeBox) : null,
       isBlock() ? null : modeBox,
       h('div', { class: 'field' }, h('span', {}, isBlock() ? 'Dla kogo' : 'Kto z nas'), memBox, h('small', { class: 'muted' }, isBlock() ? 'W tym czasie nikt nie umówi się do tych osób – ani na stronie, ani w aplikacji.' : 'Zaznacz kilka osób – spotkanie trafi do kalendarza każdej z nich i każdy dostanie przypomnienie.')),
@@ -253,6 +256,8 @@ export async function openMeetingDialog(opts = {}) {
     if (!start) return toast('Wybierz godzinę', true);
     if (!st.priv && !cName.value.trim()) return toast('Wpisz klienta', true);
     if (st.priv && !titleIn.value.trim()) return toast('Wpisz tytuł spotkania', true);
+    const nip = cNip.value.replace(/\D/g, '');
+    if (!st.priv && nip && nip.length !== 10) return toast('NIP powinien mieć 10 cyfr – popraw go albo zostaw puste.', true);
     saveBtn.disabled = true; saveBtn.textContent = 'Umawiam…';
     try {
       const t = types.find(x => x.id === st.type);
@@ -262,6 +267,7 @@ export async function openMeetingDialog(opts = {}) {
         client_name: cName.value.trim(), client_email: cEmail.value.trim(), client_phone: cPhone.value.trim(),
         client_id: st.client.id, m2_client_id: st.client.m2, matter_id: st.matter, notify_client: st.notify,
       });
+      if (!st.priv && nip && r.meeting?.id) await sb.rpc('meeting_set_nip', { p_id: r.meeting.id, p_nip: nip }).then(({ error }) => { if (error) console.warn(error); });
       closeFn();
       toast(`Umówiono${r.mailed ? ' – klient za chwilę dostanie potwierdzenie' : ''}. Wpis w Kalendarzu Google pojawi się w ciągu kilku sekund.`);
       import('./gcal.js').then(m => m.gcalStatus(true)).catch(() => {});
