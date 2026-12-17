@@ -585,7 +585,7 @@ export async function renderSpotkania(main, parts = [], params) {
       h('div', { class: 'sp-day-h' + (isToday ? ' today' : '') }, h('span', {}, isToday ? `Dziś – ${dayLabel(d)}` : d === addDays(today(), 1) ? `Jutro – ${dayLabel(d)}` : dayLabel(d)), h('span', { class: 'sp-day-n' }, `${xs.length} ${plural(xs.length)}`)),
       h('div', { class: 'card sp-list' }, ...xs.map(x => {
         const t = types.find(y => y.id === x.type_id);
-        const kind = x.private ? 'prywatne' : (t?.name || x.title || MODE[x.mode] || '');
+        const kind = x.private ? 'prywatne' : (t?.name || x.title || MODE[x.mode] || '').replace(/^Spotkanie\s+/i, '').replace(/^./, c => c.toUpperCase());
         const where = x.mode === 'office' && x.place ? x.place.split(',')[0] : '';
         const sub = [kind, x.topic ? x.topic.replace(/^Temat:\s*/, '').slice(0, 90) : where].filter(Boolean).join(' · ');
         const dup = !x.private && key(x) && (cnt.get(key(x)) || 0) > 1;
