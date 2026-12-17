@@ -87,15 +87,15 @@
   var STEPS = ['Rodzaj spotkania', 'Termin', 'Twoje dane', 'Gotowe'];
   function top(step) {
     var hero = h('div', { class: 'um-hero' },
-      h('span', { class: 'um-badge' }, TOKEN ? 'Twoja rezerwacja' : 'Rezerwacja online'),
-      h('h1', null, TOKEN ? 'Twoje spotkanie' : ['Umów ', h('span', { class: 'hl' }, 'konsultację')]),
-      !TOKEN && step <= 1 && !EMBED ? h('p', null, 'Doradcy podatkowi we Wrocławiu i online. Wybierz rodzaj spotkania, termin i podaj kilka słów o sprawie – potwierdzenie przyjdzie na e-mail.') : null,
-      EMBED ? h('button', { class: 'um-x', type: 'button', 'aria-label': 'Zamknij', onclick: close, html: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>' }) : null);
-    var steps = !TOKEN && step > 0 ? h('ol', { class: 'um-steps' }, STEPS.map(function (s, i) {
+      h('p', { class: 'um-eyebrow' }, TOKEN ? 'Twoja rezerwacja' : 'Rezerwacja online'),
+      h('h1', null, TOKEN ? ['Twoje ', h('em', null, 'spotkanie'), h('span', { class: 'dot' }, '.')] : ['Umów ', h('em', null, 'konsultację'), h('span', { class: 'dot' }, '.')]),
+      !TOKEN && !EMBED && step <= 1 ? h('ul', { class: 'um-pts' }, h('li', null, 'online albo w kancelarii we Wrocławiu'), h('li', null, 'potwierdzenie od razu na e-mail'), h('li', null, 'zmiana terminu z linku w wiadomości')) : null,
+      EMBED ? h('button', { class: 'um-x', type: 'button', 'aria-label': 'Zamknij', onclick: close, html: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>' }) : null);
+    var steps = !TOKEN && step > 0 ? h('ol', { class: 'um-steps', style: '--p:' + Math.min(1, (step - 1) / 3) }, STEPS.map(function (s, i) {
       var n = i + 1, cls = n === step ? 'on' : n < step ? 'ok' : '';
-      return h('li', { class: cls, 'aria-current': n === step ? 'step' : null }, h('span', { class: 'n', html: n < step ? ICON.check : String(n) }), h('span', { class: 't' }, s));
+      return h('li', { class: cls, 'aria-current': n === step ? 'step' : null }, h('span', { class: 'n' }, '0' + n), h('span', { class: 't' }, s));
     })) : null;
-    return h('div', { class: 'um-top' }, hero, steps);
+    return h('header', { class: 'um-top' }, h('div', { class: 'um-top-in' }, hero, steps));
   }
   // dolny pasek: Wstecz · Dalej (z kółkiem i strzałką)
   function navBar(back, next) {
@@ -173,7 +173,8 @@
     else add(hours, [
       h('h2', null, longDay(st.day)),
       h('p', { class: 'sub' }, 'Czas polski · ' + st.type.name + ' · ' + st.type.duration_min + ' min'),
-      h('div', { class: 'slots' }, st.days[st.day].map(function (s) { var on = st.slot && st.slot.start === s.start; return h('button', { type: 'button', class: 'slot' + (on ? ' sel' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: function () { st.slot = s; render(card(2, stepTerm())); } }, s.t); }))]);
+      h('div', { class: 'slots' }, st.days[st.day].map(function (s) { var on = st.slot && st.slot.start === s.start; return h('button', { type: 'button', class: 'slot' + (on ? ' sel' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: function () { st.slot = s; render(card(2, stepTerm())); } }, s.t); })),
+      h('div', { class: 'pick' }, st.slot ? [h('span', null, 'Wybrany termin'), h('b', null, longDay(st.day) + ', ' + st.slot.t)] : h('span', null, 'Wybierz godzinę, a potem „Dalej”.'))]);
     return h('div', { class: 'um-body' }, h('div', { class: 'term' }, calBox, hours),
       navBar({ on: function () { render(card(1, stepType())); toTop(); } }, { label: st.slot ? 'Dalej · ' + st.slot.t : 'Dalej', disabled: !st.slot, on: function () { render(card(3, stepData())); toTop(); } }));
   }
