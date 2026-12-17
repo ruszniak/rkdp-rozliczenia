@@ -239,3 +239,65 @@ body.th-m2tax .btn:not(:disabled):hover{background:#C9A676}
   .um-nav{position:sticky;bottom:0;z-index:5;background:var(--bg);margin:0 -14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 }
 @media (prefers-reduced-motion:reduce){.typ,.um-next .c,.um-steps::after{transition:none}.typ:hover{transform:none}}
+
+/* ---------- w okienku na stronie (embed): każdy krok mieści się bez przewijania; „Dalej” zawsze na dole ---------- */
+/* bez min-height: m2tax.pl dopasowuje wysokość ramki do treści (rkdp-umow-height) */
+body.embed .um{padding-bottom:0}
+body.embed .um-body{gap:12px;padding-bottom:0}
+body.embed .um-top{margin-bottom:16px}
+body.embed .um-top-in{padding-top:18px}
+body.embed .um-hero{gap:6px}
+body.embed .um-eyebrow{display:none}
+body.embed .um-hero h1{font-size:clamp(26px,3.4vw,34px)}
+body.embed .um-x{top:-6px;width:42px;height:42px}
+body.embed .um-steps{margin-top:16px;padding-bottom:14px}
+body.bare .um-top-in{padding-top:16px}
+body.bare .um-steps{margin-top:0}
+body.embed .um-nav{position:sticky;bottom:0;z-index:5;margin:4px -24px 0;padding:10px 24px;background:var(--bg);border-top:1px solid var(--line)}
+body.embed .um-next{min-height:50px}
+body.embed .um-next .c{width:38px;height:38px}
+body.embed .um-panel{padding:20px 22px}
+body.embed .um-panel h2{font-size:22px}
+/* krok 1 */
+body.embed .typs{gap:12px}
+body.embed .typ{min-height:0;padding:16px 18px;gap:4px}
+body.embed .typ-h{margin-bottom:4px}
+body.embed .typ .ic{width:38px;height:38px}
+body.embed .typ .chk{top:16px;right:16px;width:26px;height:26px}
+body.embed .typ-n{font-size:18px}
+body.embed .typ-d{font-size:13px;-webkit-line-clamp:2}
+body.embed .typ-f{padding-top:8px;margin-top:6px}
+body.embed .typ-f .big{font-size:20px}
+body.embed .lbl{margin-bottom:8px}
+body.embed .dor{min-height:44px;font-size:13.5px}
+body.embed .av{width:34px;height:34px}
+/* krok 2 */
+body.embed .cal-h{margin-bottom:10px}
+body.embed .cal-h h2{font-size:22px}
+body.embed .nb{width:38px;height:38px}
+body.embed .cal{gap:4px}
+body.embed .cal-w{padding:2px 0 6px}
+body.embed .cal button{aspect-ratio:auto;height:44px;max-height:none;border-radius:12px}
+body.embed .hours h2{font-size:22px}
+body.embed .slots{margin:14px 0;gap:8px}
+body.embed .slot{min-height:42px;font-size:14.5px}
+body.embed .pick{padding-top:12px}
+body.embed .pick b{font-size:17px}
+/* krok 3 */
+body.embed .strip{padding:10px 14px}
+body.embed .strip .dd{width:48px;padding:5px 0;border-radius:12px}
+body.embed .strip .dd b{font-size:20px}
+body.embed .data{gap:12px}
+body.embed .fl-l{margin:12px 0 8px}
+body.embed .chip{min-height:36px;padding:0 12px;font-size:13px}
+body.embed .chips{gap:6px}
+body.embed .fl{margin-top:10px;gap:5px}
+body.embed .fl label{font-size:13px}
+body.embed .fl input{min-height:44px}
+body.embed .fl textarea{min-height:76px}
+body.embed .consent{margin-top:10px;font-size:12px;line-height:1.45}
+body.embed .cost{margin-top:10px;padding:8px 12px}
+/* gotowe */
+body.embed .done h2{font-size:26px}
+body.embed .done .ok{width:54px;height:54px;margin-bottom:10px}
+body.embed .kv{margin:12px 0;padding:12px 16px}
