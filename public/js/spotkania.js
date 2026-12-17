@@ -549,11 +549,10 @@ export async function renderSpotkania(main, parts = [], params) {
     h('div', { class: 'page-actions', style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
       h('a', { class: 'btn btn-outline btn-sm', href: '#/spotkania/ustawienia' }, 'Grafik i ustawienia'),
       h('button', { class: 'btn btn-primary btn-sm', onclick: () => openMeetingDialog({ onDone: load }) }, icon('plus'), 'Umów spotkanie')));
-  const chips = h('div', { class: 'firm-chips', style: { margin: '6px 0 14px' } });
+  const chips = h('div', { class: 'firm-chips sp-filters', style: { margin: '6px 0 14px' } });
   const drawChips = () => put(chips, 
     ...[['nadchodzace', 'Nadchodzące'], ['minione', 'Minione'], ['odwolane', 'Odwołane']].map(([k, l]) => h('button', { type: 'button', class: 'chip' + (tab === k ? ' on' : ''), onclick: () => { tab = k; drawChips(); load(); } }, l)),
-    h('span', { style: { width: '10px' } }),
-    ...[['moje', 'Moje'], ['wszystkie', 'Wszyscy']].map(([k, l]) => h('button', { type: 'button', class: 'chip' + (scope === k ? ' on' : ''), onclick: () => { scope = k; drawChips(); load(); } }, l)));
+    h('button', { type: 'button', class: 'chip sp-mine' + (scope === 'moje' ? ' on' : ''), 'aria-pressed': String(scope === 'moje'), title: 'Pokaż tylko moje spotkania albo spotkania całego zespołu', onclick: () => { scope = scope === 'moje' ? 'wszystkie' : 'moje'; drawChips(); load(); } }, scope === 'moje' ? h('span', { class: 'sp-chk', html: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>' }) : null, h('span', { class: 'sp-l' }, 'Tylko moje'), h('span', { class: 'sp-s' }, 'Moje')));
   drawChips();
   put(main, head, chips, box);
   async function load() {
@@ -574,20 +573,38 @@ export async function renderSpotkania(main, parts = [], params) {
       return h('span', { class: 'sp-tag ' + (n.paid ? 'paid' : 'unpaid'), title: [n.fee ? money(n.fee) : '', n.paid ? 'opłacone' : 'nieopłacone', n.invoiced ? 'faktura wystawiona' : 'bez faktury'].filter(Boolean).join(' · ') }, n.paid ? '✓ opłacone' : 'do zapłaty', n.invoiced ? ' · FV' : ''); };
     if (!list.length) return put(box, h('div', { class: 'card', style: { padding: '28px', textAlign: 'center' } }, h('p', { class: 'muted', style: { margin: 0 } }, tab === 'nadchodzace' ? 'Brak zaplanowanych spotkań.' : 'Brak spotkań.')));
     const byDay = new Map(); list.forEach(x => { const k = isoDay(new Date(x.start_at)); byDay.set(k, [...(byDay.get(k) || []), x]); });
-    put(box, ...[...byDay.entries()].map(([d, xs]) => h('section', { class: 'sp-day' },
-      h('div', { class: 'sp-day-h' + (d === today() ? ' today' : '') }, d === today() ? 'Dziś' : d === addDays(today(), 1) ? 'Jutro' : dayLabel(d)),
+    const SHORT = { rkdp: 'rkdp.pl', m2tax: 'm2tax.pl', link: 'z linku' };
+    const MICON = { meet: '<path d="M15 10l4.5-2.5v9L15 14"/><rect x="3" y="6" width="12" height="12" rx="2"/>', office: '<path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M3 21h18M8 7h4M8 11h4M8 15h4"/>', phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>' };
+    const mIco = m => MICON[m] ? h('span', { class: 'sp-mi', html: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${MICON[m]}</svg>` }) : null;
+    const plural = n => n === 1 ? 'spotkanie' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'spotkania' : 'spotkań';
+    const key = x => (x.client_email || x.client_name || '').trim().toLowerCase();
+    put(box, ...[...byDay.entries()].map(([d, xs]) => {
+      const cnt = new Map(); xs.forEach(x => { if (!x.private && x.status !== 'cancelled' && key(x)) cnt.set(key(x), (cnt.get(key(x)) || 0) + 1); });
+      const isToday = d === today();
+      return h('section', { class: 'sp-day' },
+      h('div', { class: 'sp-day-h' + (isToday ? ' today' : '') }, h('span', {}, isToday ? `Dziś – ${dayLabel(d)}` : d === addDays(today(), 1) ? `Jutro – ${dayLabel(d)}` : dayLabel(d)), h('span', { class: 'sp-day-n' }, `${xs.length} ${plural(xs.length)}`)),
       h('div', { class: 'card sp-list' }, ...xs.map(x => {
         const t = types.find(y => y.id === x.type_id);
-        return h('button', { type: 'button', class: 'sp-item' + (x.status === 'cancelled' ? ' off' : ''), onclick: () => openMeeting(x.id, load) },
+        const kind = x.private ? 'prywatne' : (t?.name || x.title || MODE[x.mode] || '');
+        const where = x.mode === 'office' && x.place ? x.place.split(',')[0] : '';
+        const sub = [kind, x.topic ? x.topic.replace(/^Temat:\s*/, '').slice(0, 90) : where].filter(Boolean).join(' · ');
+        const dup = !x.private && key(x) && (cnt.get(key(x)) || 0) > 1;
+        const showAv = scope === 'wszystkie' || (mm.get(x.id) || []).some(id => id !== state.me.id);
+        const joinNow = x.mode === 'meet' && x.meet_url && x.status !== 'cancelled' && isToday;
+        const tags = [
+          x.source === 'www' ? h('span', { class: 'sp-tag' + (x.channel === 'm2tax' ? ' m2' : ''), title: CHANNEL[x.channel] || 'ze strony' }, SHORT[x.channel] || 'ze strony') : null,
+          dup ? h('span', { class: 'sp-tag noshow', title: 'Ta sama osoba ma kilka rezerwacji tego dnia – sprawdź, czy jednej nie odwołać' }, `${cnt.get(key(x))} rezerwacje tego dnia`) : null,
+          x.no_show ? h('span', { class: 'sp-tag noshow', title: 'Klient nie przyszedł i nie odwołał' }, 'nie przyszedł') : null,
+          payTag(x)].filter(Boolean);
+        return h('div', { role: 'button', tabindex: '0', class: 'sp-item' + (x.status === 'cancelled' ? ' off' : ''), onclick: () => openMeeting(x.id, load), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMeeting(x.id, load); } } },
           h('span', { class: 'sp-time' }, x.all_day ? 'cały' : hm(x.start_at), h('small', {}, x.all_day ? 'dzień' : hm(x.end_at))),
           h('span', { class: 'sp-main' }, h('b', {}, x.private ? (x.title || 'Spotkanie') : (x.client_name || x.title)),
-            h('small', {}, [x.private ? 'prywatne' : (t?.name || x.title), MODE[x.mode] || '', x.topic ? x.topic.slice(0, 80) : ''].filter(Boolean).join(' · '))),
-          x.source === 'www' ? h('span', { class: 'sp-tag' + (x.channel === 'm2tax' ? ' m2' : '') }, CHANNEL[x.channel] || 'ze strony') : null,
-          x.no_show ? h('span', { class: 'sp-tag noshow', title: 'Klient nie przyszedł i nie odwołał' }, 'nie przyszedł') : null,
-          payTag(x),
-          x.mode === 'meet' && x.meet_url && x.status !== 'cancelled' ? h('a', { class: 'sp-tag meet', href: x.meet_url, target: '_blank', rel: 'noopener', onclick: e => e.stopPropagation() }, 'Meet') : null,
-          h('span', { class: 'sp-avs' }, ...(mm.get(x.id) || []).map(memberById).filter(Boolean).map(avaChip)));
-      })))));
+            h('small', {}, x.private ? null : mIco(x.mode), h('span', { class: 'sp-sub' }, sub)),
+            tags.length ? h('span', { class: 'sp-tags' }, ...tags) : null),
+          x.mode === 'meet' && x.meet_url && x.status !== 'cancelled' ? h('a', { class: 'sp-join' + (joinNow ? ' now' : ''), href: x.meet_url, target: '_blank', rel: 'noopener', title: 'Dołącz do Google Meet', onclick: e => e.stopPropagation() }, joinNow ? 'Dołącz' : 'Meet') : null,
+          showAv ? h('span', { class: 'sp-avs' }, ...(mm.get(x.id) || []).map(memberById).filter(Boolean).map(avaChip)) : null);
+      })));
+    }));
   }
   await load();
   if (parts[1]) openMeeting(parts[1], load);
