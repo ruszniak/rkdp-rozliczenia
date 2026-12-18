@@ -124,6 +124,8 @@ export async function openClientPanel(id) {
     sec(`Bieżący miesiąc – ${periodLabel(period).toLowerCase()}`, cellsBox,
       note?.notes || note?.questions ? h('div', { class: 'cp-note' }, note.notes ? h('p', {}, h('b', {}, 'Uwagi: '), note.notes) : null, note.questions ? h('p', {}, h('b', {}, 'Pytania: '), note.questions) : null) : null,
       files.length ? h('p', { class: 'muted small' }, `Załączniki w tym miesiącu: ${files.length}`) : null),
+    c.notes?.trim() ? sec('Notatki stałe', h('div', { class: 'cp-note cp-notes' }, c.notes.trim()),
+      h('a', { class: 'small', href: `#/klient/${c.id}`, onclick: () => closePanel() }, 'Edytuj w karcie klienta →')) : null,
     openReq.length ? sec('Prośby o dokumenty', ...openReq.map(r => h('div', { class: 'cp-li' }, h('span', {}, `${periodLabel(String(r.period).slice(0, 7))} · `, r.files_count ? h('b', { class: 'ok-t' }, `wgrano plików: ${r.files_count}`) : r.sent_at ? 'czeka na pliki' : 'nie wysłano'),
       h('button', { class: 'btn btn-ghost btn-sm', onclick: () => { navigator.clipboard?.writeText(uploadLink(r.token)); toast('Skopiowano link dla klienta'); } }, 'Kopiuj link')))) : null,
     sec('Najbliższe terminy', upcoming.length ? h('div', { class: 'cp-list' }, upcoming.map(o => h('div', { class: 'cp-li' }, h('span', {}, h('span', { class: 'kchip', style: `--k:${KINDS[o.kind].color}` }, KINDS[o.kind].short), ' ', o.label), h('b', {}, fmtShort(o.date)))))

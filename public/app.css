@@ -4106,3 +4106,5 @@ html.ui-v2[data-theme="dark"] :is(.chip.on,.firm-chips button.on){background:#ED
 html.ui-v2[data-theme="dark"] .tiles-bento>.tile-hero{background:var(--card)!important;border:1px solid var(--line)!important;color:var(--ink)!important}
 html.ui-v2[data-theme="dark"] .tiles-bento>.tile-hero :is(.num,span,small,.tile-more){color:var(--ink)!important}
 html.ui-v2[data-theme="dark"] .tiles-bento>.tile-hero .lbl{color:var(--muted)!important}
+
+.cp-notes{white-space:pre-wrap;line-height:1.5;margin:0 0 6px;max-height:320px;overflow:auto}

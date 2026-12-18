@@ -3,8 +3,8 @@ import { h } from '../ui.js';
 import { state } from '../store.js';
 import { TERMS_VERSION } from '../regulamin.js';
 
-export const APP_VERSION = '2.12';
-export const APP_DATE = '2026-12-17';
+export const APP_VERSION = '2.13';
+export const APP_DATE = '2026-12-18';
 const DOCS_DATE = '2 listopada 2026 r.';
 
 const OWNER = 'RKDP spółka doradztwa podatkowego sp. z o.o. z siedzibą w Ozorzycach (ul. Czereśniowa 28d, 55-010 Ozorzyce), KRS 0000812185, NIP 8992871126, REGON 384812329';
@@ -95,6 +95,9 @@ export const RODO = [
 
 // historia zmian – od pierwszej wersji (najnowsze na górze)
 const NEWS = [
+  ['2.13', '18 grudnia 2026', [
+    'Szybki podgląd klienta (kliknięcie nazwy w Rozliczeniach) pokazuje „Notatki stałe” z karty klienta – m.in. ustalenia ZUS przeniesione z arkuszy Excel.',
+  ]],
   ['2.12', '17 grudnia 2026', [
     'Nowy, spokojniejszy wygląd całej aplikacji: czcionka Inter (z naszego serwera), lżejsze pogrubienia, cienkie linie, bez napisów wersalikami. Tryb ciemny w neutralnych, grafitowych szarościach z jasnym akcentem zamiast czerni z błękitem; na pulpicie bez błękitnego pasa.',
   ]],
