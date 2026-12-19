@@ -96,6 +96,7 @@ export const RODO = [
 // historia zmian – od pierwszej wersji (najnowsze na górze)
 const NEWS = [
   ['2.13', '18 grudnia 2026', [
+    'Tryb ciemny ma teraz ten sam układ co jasny – różni się tylko kolorami: pola z obramowaniem, przyciski i filtry z takimi samymi rogami, lupa w wyszukiwarkach, tła przełączników i podsumowań widoczne jak w trybie jasnym.',
     'Szybki podgląd klienta (kliknięcie nazwy w Rozliczeniach) pokazuje „Notatki stałe” z karty klienta – m.in. ustalenia ZUS przeniesione z arkuszy Excel.',
   ]],
   ['2.12', '17 grudnia 2026', [

@@ -3977,23 +3977,20 @@ html.ui-v2[data-theme="dark"] .site-header{background:#1F1F1E}
 }
 
 /* przyciski: pigułki; główny – błękitny z ciemnym tekstem, pozostałe – obrys */
-html.ui-v2[data-theme="dark"] main .btn,html.ui-v2[data-theme="dark"] .modal .btn,html.ui-v2[data-theme="dark"] .tq-act{border-radius:999px!important}
 html.ui-v2[data-theme="dark"] .btn-primary,html.ui-v2[data-theme="dark"] .tq-act.ok{background:#EDECE7!important;border-color:#EDECE7!important;color:#1F1F1E!important}
 html.ui-v2[data-theme="dark"] .btn-primary:hover,html.ui-v2[data-theme="dark"] .tq-act.ok:hover{background:#FFFFFF!important;border-color:#FFFFFF!important;color:#1F1F1E!important;opacity:1}
 html.ui-v2[data-theme="dark"] :is(.btn-outline,.tq-act:not(.ok)){background:transparent!important;border:1px solid #6A6A6A!important;color:#F2F2F2!important}
 html.ui-v2[data-theme="dark"] :is(.btn-outline,.tq-act:not(.ok)):hover{border-color:#EDECE7!important;color:#FFFFFF!important;background:rgba(237,236,231,.08)!important}
 html.ui-v2[data-theme="dark"] .btn-ghost{color:#EDECE7}
-html.ui-v2[data-theme="dark"] :is(.tabs button,.tabs a){border-radius:999px}
 html.ui-v2[data-theme="dark"] :is(.tabs button.on,.tabs a.on),html.ui-v2[data-theme="dark"] main>.page-head:first-child .tabs button.on{background:rgba(237,236,231,.16)!important;color:#FFFFFF!important;box-shadow:inset 0 0 0 1px rgba(237,236,231,.45)!important}
 html.ui-v2[data-theme="dark"] .tabs button .n{background:rgba(255,255,255,.08);color:#CFCFCF}
 html.ui-v2[data-theme="dark"] .tabs button.on .n{background:#EDECE7;color:#1F1F1E}
-html.ui-v2[data-theme="dark"] :is(.chip,.firm-chips button){border-radius:999px}
 html.ui-v2[data-theme="dark"] :is(.chip.on,.firm-chips button.on){background:rgba(237,236,231,.16)!important;color:#FFFFFF!important;border-color:rgba(237,236,231,.45)!important}
 html.ui-v2[data-theme="dark"] main h1{font-weight:600!important}
 html.ui-v2[data-theme="dark"] :is(.tq-pp.on){border-color:#EDECE7;box-shadow:inset 0 0 0 1px #EDECE7}
 
 /* pola formularzy i karty */
-html.ui-v2[data-theme="dark"] :is(.input,.select,textarea,select,input[type=text],input[type=search],input[type=date],input[type=email],input[type=number]){background:#262624;border-color:#4A4A46;color:var(--ink)}
+html.ui-v2[data-theme="dark"] :is(.input,.select,textarea,select,input[type=text],input[type=search],input[type=date],input[type=email],input[type=number]){background-color:#262624;border-color:#4A4A46;color:var(--ink)}
 html.ui-v2[data-theme="dark"] :is(.input,.select,textarea,select,input):focus{border-color:#EDECE7;outline:none;box-shadow:0 0 0 3px rgba(237,236,231,.22)}
 html.ui-v2[data-theme="dark"] :is(.card,.tq-box,.grid-wrap){border-color:#3E3E3B}
 html.ui-v2[data-theme="dark"] .tq-sh{background:#2B2B2B}
@@ -4035,14 +4032,14 @@ html.ui-v2[data-theme="dark"] .cb-todo{background:transparent;border-color:#6A6A
 
 /* kwoty do zapłaty i zaległości – pastelowa czerwień */
 html.ui-v2[data-theme="dark"] :is(.neg,.amount-neg,.tq-hot,.due-chip.late){color:#E58C8C}
-html.ui-v2[data-theme="dark"] .due-chip{border-radius:999px;padding:4px 10px;background:#353532;color:#CFCFCF}
+html.ui-v2[data-theme="dark"] .due-chip{background:#353532;color:#CFCFCF}
 html.ui-v2[data-theme="dark"] .due-chip.late{background:rgba(229,140,140,.16)}
 html.ui-v2[data-theme="dark"] .due-chip.today{background:rgba(245,190,110,.16);color:#F2C98A}
 html.ui-v2[data-theme="dark"] .due-chip.soon{background:rgba(245,190,110,.08);color:#E6C995}
 html.ui-v2[data-theme="dark"] .due-chip.done{background:transparent;color:var(--muted)}
 
 /* status: ciemny blok z ikonką w kółku (jak „Do zapłaty” / „Rozliczone”) */
-html.ui-v2[data-theme="dark"] .st-tag{background:#353532;border-radius:8px;padding:3px 9px 3px 5px;color:#EDEDED}
+html.ui-v2[data-theme="dark"] .st-tag{background:#353532;color:#EDEDED}
 html.ui-v2[data-theme="dark"] .st-tag .st-ic{border-radius:50%}
 html.ui-v2[data-theme="dark"] main :is(.pill,.aml-st,.tk-st):not(.firm-tag)::before{border-radius:50%}
 
@@ -4075,7 +4072,7 @@ html.ui-v2 .sp-main b{font-weight:500}
 html.ui-v2 .sp-join{font-weight:500;border-radius:8px}
 /* tryb ciemny: neutralne szarości, akcent jasny (bez błękitu) */
 html.ui-v2[data-theme="dark"]{
-  --bg:#262624; --panel:#30302E; --card:#30302E; --soft:#2B2B29; --line:#3E3E3B; --line-2:#4A4A46; --frame:#1F1F1E;
+  --bg:#262624; --panel:#262624; --card:#30302E; --soft:#2A2A28; --line:#3E3E3B; --line-2:#4A4A46; --frame:#1F1F1E;
   --ink:#F5F4EF; --text:#DAD8D0; --muted:#A6A39A; --label:#A6A39A;
   --accent:#EDECE7; --accent-dark:#FFFFFF; --accent-soft:#3A3A37; --on-accent:#1F1F1E;
   --bronze:#EDECE7; --bronze-dark:#FFFFFF; --gold:#A6A39A; --gold-soft:#3A3A37; --dark:#EDECE7; --on-dark:#1F1F1E;
@@ -4108,3 +4105,11 @@ html.ui-v2[data-theme="dark"] .tiles-bento>.tile-hero :is(.num,span,small,.tile-
 html.ui-v2[data-theme="dark"] .tiles-bento>.tile-hero .lbl{color:var(--muted)!important}
 
 .cp-notes{white-space:pre-wrap;line-height:1.5;margin:0 0 6px;max-height:320px;overflow:auto}
+
+/* tryb ciemny = ten sam układ co jasny, tylko inne kolory: pola i przyciski z obramowaniem (bez „szarych pigułek”), wnęki ciemniejsze od karty */
+html.ui-v2[data-theme="dark"] :is(.input,.select,textarea,select,input[type=text],input[type=date],input[type=email],input[type=number],input[type=tel],input[type=password]):not(.kl-search input){border:1px solid #4A4A46!important;background-color:#262624!important}
+html.ui-v2[data-theme="dark"] input[type=search].input{background:#262624 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23A6A39A' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center!important;border-color:transparent!important;padding-left:36px}
+html.ui-v2[data-theme="dark"] .btn-outline{background-color:transparent!important;border:1px solid #4A4A46!important}
+html.ui-v2[data-theme="dark"] .btn-outline:hover{background-color:rgba(255,255,255,.05)!important}
+html.ui-v2[data-theme="dark"] .inf-row.on{background:#3A3A37}
+html.ui-v2[data-theme="dark"] .inf-mode.on{background:#3E3E3B;box-shadow:none}
