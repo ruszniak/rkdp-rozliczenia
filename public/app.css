@@ -4113,3 +4113,8 @@ html.ui-v2[data-theme="dark"] .btn-outline{background-color:transparent!importan
 html.ui-v2[data-theme="dark"] .btn-outline:hover{background-color:rgba(255,255,255,.05)!important}
 html.ui-v2[data-theme="dark"] .inf-row.on{background:#3A3A37}
 html.ui-v2[data-theme="dark"] .inf-mode.on{background:#3E3E3B;box-shadow:none}
+
+.inf-imgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.inf-imgs:empty{display:none}
+.inf-img{position:relative;width:96px;height:72px;border:1px solid var(--line-2);border-radius:8px;overflow:hidden;background:var(--panel)}
+.inf-img img{width:100%;height:100%;object-fit:cover;display:block}
+.inf-img-x{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:11px;cursor:pointer;line-height:22px;padding:0}

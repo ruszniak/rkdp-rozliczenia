@@ -3,8 +3,8 @@ import { h } from '../ui.js';
 import { state } from '../store.js';
 import { TERMS_VERSION } from '../regulamin.js';
 
-export const APP_VERSION = '2.13';
-export const APP_DATE = '2026-12-18';
+export const APP_VERSION = '2.14';
+export const APP_DATE = '2026-12-19';
 const DOCS_DATE = '2 listopada 2026 r.';
 
 const OWNER = 'RKDP spółka doradztwa podatkowego sp. z o.o. z siedzibą w Ozorzycach (ul. Czereśniowa 28d, 55-010 Ozorzyce), KRS 0000812185, NIP 8992871126, REGON 384812329';
@@ -95,6 +95,9 @@ export const RODO = [
 
 // historia zmian – od pierwszej wersji (najnowsze na górze)
 const NEWS = [
+  ['2.14', '19 grudnia 2026', [
+    'Informacja do klientów: zdjęcia i grafiki w mailu – przycisk „Dodaj zdjęcie lub grafikę” albo wklejenie / przeciągnięcie obrazka do treści. Obrazki są dołączane do wiadomości, więc klient widzi je od razu (Gmail, Outlook). Grafiki w „Gotowym mailu (HTML)” też już się wyświetlają.',
+  ]],
   ['2.13', '18 grudnia 2026', [
     'Tryb ciemny ma teraz ten sam układ co jasny – różni się tylko kolorami: pola z obramowaniem, przyciski i filtry z takimi samymi rogami, lupa w wyszukiwarkach, tła przełączników i podsumowań widoczne jak w trybie jasnym.',
     'Szybki podgląd klienta (kliknięcie nazwy w Rozliczeniach) pokazuje „Notatki stałe” z karty klienta – m.in. ustalenia ZUS przeniesione z arkuszy Excel.',

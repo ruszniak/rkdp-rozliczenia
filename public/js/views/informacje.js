@@ -91,7 +91,7 @@ export async function renderInformacje(main) {
     else if (plain.trim()) { body.value = plain; setMode('text'); toast('To zwykły tekst – wstawiono do pola „Zwykły tekst”'); }
   });
   drop.addEventListener('beforeinput', e => { if (e.inputType !== 'insertFromPaste') e.preventDefault(); });
-  const readFile = f => { if (!f) return; if (f.size > 400000) return toast('Plik jest za duży (maks. 400 KB)', true); const r = new FileReader(); r.onload = () => setRich(r.result, 'file'); r.readAsText(f); };
+  const readFile = f => { if (!f) return; if (f.size > 10 * 1024 * 1024) return toast('Plik jest za duży (maks. 10 MB)', true); const r = new FileReader(); r.onload = () => setRich(r.result, 'file'); r.readAsText(f); };
   fileIn.addEventListener('change', () => { readFile(fileIn.files[0]); fileIn.value = ''; });
   drop.addEventListener('dragover', e => e.preventDefault());
   drop.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) readFile(f); else { const html = e.dataTransfer.getData('text/html'); if (html) setRich(html, 'paste'); } });
@@ -136,7 +136,7 @@ export async function renderInformacje(main) {
   statusSel.addEventListener('change', () => { status = statusSel.value; draw(); });
 
   const call = async payload => {
-    const { data, error } = await sb.functions.invoke('mail', { body: { action: 'broadcast', subject: subj.value.trim(), ...(mode === 'html' ? { html: rich } : { body: body.value }), signature: sigCb.checked, ...payload } });
+    const { data, error } = await sb.functions.invoke('mail', { body: { action: 'broadcast', subject: subj.value.trim(), ...(mode === 'html' ? { html: rich } : { body: body.value, images: imgs.map(x => x.path) }), signature: sigCb.checked, ...payload } });
     if (error) throw error;
     if (data?.error === 'not_configured') throw new Error('Wysyłka e-maili nie jest skonfigurowana: ' + (data.detail || ''));
     if (data?.error) throw new Error(data.error);
@@ -205,7 +205,31 @@ export async function renderInformacje(main) {
           h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: copyBcc, 'data-tip': 'Adresy wybranych klientów do wklejenia w pole UDW w Gmailu' }, 'Kopiuj adresy'),
           sendBtn))),
     h('section', { class: 'card section', style: { marginTop: '16px' } }, h('div', { class: 'section-head' }, h('h2', {}, 'Wysłane informacje')), histBox));
-  textBox.append(body);
+  // zdjęcia i grafiki pod treścią (tryb „Zwykły tekst”): wgrywane do prywatnego magazynu mail-grafiki, w mailu dołączane jako obrazki w treści
+  const imgs = []; // { path, url, name }
+  const imgIn = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp', multiple: true, hidden: true });
+  const imgList = h('div', { class: 'inf-imgs' });
+  const drawImgs = () => put(imgList, ...imgs.map((x, i) => h('div', { class: 'inf-img' }, h('img', { src: x.url, alt: x.name }),
+    h('button', { type: 'button', class: 'inf-img-x', 'aria-label': 'Usuń zdjęcie', title: 'Usuń', onclick: () => { URL.revokeObjectURL(x.url); imgs.splice(i, 1); drawImgs(); } }, '✕'))));
+  async function addImages(files) {
+    for (const f of [...files].filter(f => /^image\/(png|jpe?g|gif|webp)$/.test(f.type))) {
+      if (imgs.length >= 10) { toast('Maksymalnie 10 zdjęć w jednej wiadomości', true); break; }
+      if (f.size > 8 * 1024 * 1024) { toast(`${f.name || 'Zdjęcie'} ma ponad 8 MB`, true); continue; }
+      const ext = (f.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+      const path = `${crypto.randomUUID()}/${(f.name || 'grafika.' + ext).replace(/[^\w.-]+/g, '_').slice(-60) || 'grafika.' + ext}`;
+      const { error } = await sb.storage.from('mail-grafiki').upload(path, f, { contentType: f.type, upsert: false });
+      if (error) { fail(error, 'Nie wgrano zdjęcia'); continue; }
+      imgs.push({ path, url: URL.createObjectURL(f), name: f.name || 'grafika' });
+      drawImgs();
+    }
+  }
+  imgIn.addEventListener('change', () => { addImages(imgIn.files); imgIn.value = ''; });
+  body.addEventListener('paste', e => { const fs = [...(e.clipboardData?.files || [])]; if (fs.some(f => f.type.startsWith('image/'))) { e.preventDefault(); addImages(fs); } });
+  body.addEventListener('dragover', e => { if ([...(e.dataTransfer?.items || [])].some(i => i.kind === 'file')) e.preventDefault(); });
+  body.addEventListener('drop', e => { const fs = [...(e.dataTransfer?.files || [])]; if (fs.length) { e.preventDefault(); addImages(fs); } });
+  textBox.append(body, imgList, h('div', { class: 'row-btns', style: { marginTop: '8px' } },
+    h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => imgIn.click() }, icon('camera'), 'Dodaj zdjęcie lub grafikę'),
+    h('span', { class: 'small muted' }, 'albo wklej (Ctrl+V) / przeciągnij obrazek do treści – w mailu pojawi się pod tekstem')), imgIn);
   setMode('text');
   draw(); loadHist();
 }

@@ -9,7 +9,7 @@
 //  • { action: 'send_file', client_id, to, subject, body, attachment?: { name, type: 'application/pdf', base64 } } – jeden e-mail do klienta (z PDF, np. UPL-1, albo bez – np. link do instrukcji)
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import nodemailer from 'npm:nodemailer@6.9.16';
+import { URL_, admin, b64url, gmailToken, smtpOn, transport } from './auth.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -17,8 +17,6 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
-const URL_ = Deno.env.get('SUPABASE_URL')!;
-const admin = createClient(URL_, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
 const periodLabel = (p: string) => `${MONTHS[+p.slice(5, 7) - 1]} ${p.slice(0, 4)}`;
 const KINDS = new Set(['ksef', 'wyciag', 'dokumenty', 'kwoty']);
@@ -26,39 +24,9 @@ const DONE_CODES = new Set(['vat', 'pit_cit', 'zus_podany', 'pit4']);
 const MARK: Record<string, string[]> = { ksef: ['saldeo'], wyciag: ['wb'] };
 const emailOk = (e: string) => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(e);
 
-const b64url = (data: ArrayBuffer | Uint8Array | string) => {
-  const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : new Uint8Array(data);
-  let s = ''; bytes.forEach(b => { s += String.fromCharCode(b); });
-  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-};
 const b64 = (t: string) => { let s = ''; new TextEncoder().encode(t).forEach(b => { s += String.fromCharCode(b); }); return btoa(s); };
 const encWord = (s: string) => `=?UTF-8?B?${b64(s)}?=`;
 
-let tok: { v: string; exp: number; sub: string } | null = null;
-async function gmailToken(sub: string) {
-  if (tok && tok.sub === sub && tok.exp > Date.now() + 60000) return tok.v;
-  const raw = Deno.env.get('GOOGLE_SERVICE_ACCOUNT') || '';
-  const sa = raw ? JSON.parse(raw) : null;
-  if (!sa?.client_email || !sa?.private_key) throw new Error('not_configured: brak klucza konta usługi Google');
-  const now = Math.floor(Date.now() / 1000), aud = sa.token_uri || 'https://oauth2.googleapis.com/token';
-  const unsigned = `${b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${b64url(JSON.stringify({ iss: sa.client_email, sub, scope: 'https://www.googleapis.com/auth/gmail.send', aud, iat: now, exp: now + 3600 }))}`;
-  const der = Uint8Array.from(atob(sa.private_key.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), c => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
-  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsigned));
-  const r = await fetch(aud, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${unsigned}.${b64url(sig)}` }) });
-  const j = await r.json();
-  if (!r.ok) throw new Error('not_authorized: ' + (j.error_description || j.error || r.status));
-  tok = { v: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000, sub };
-  return tok.v;
-}
-// Sposób 1 (prostszy): SMTP Gmaila z hasłem aplikacji – sekrety SMTP_USER (konto, np. michal@ruszniak.io) i SMTP_PASS
-// (hasło aplikacji Google). Nadawca = alias z „Wyślij jako” (kancelaria@rkdp.pl). Port 465 (TLS).
-// Sposób 2: Gmail API przez konto usługi z delegacją domeny (GOOGLE_SERVICE_ACCOUNT + zakres gmail.send).
-const SMTP_USER = (Deno.env.get('SMTP_USER') || '').trim(), SMTP_PASS = (Deno.env.get('SMTP_PASS') || '').replace(/\s+/g, '');
-let smtp: any = null;
-const smtpOn = () => !!(SMTP_USER && SMTP_PASS);
-const transport = () => smtp || (smtp = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: SMTP_USER, pass: SMTP_PASS } }));
 // ---------- stopki mailowe zespołu z rkdp.pl/stopki (strona w repozytorium ruszniak/rkdp) ----------
 const FROM_NAME = 'RKDP | Kancelaria';
 const TEAM_FROM = 'rdp.app – zadania';
@@ -132,9 +100,37 @@ function cleanHtml(h: string) {
     .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
     .replace(/(href|src)\s*=\s*(["'])\s*(javascript|vbscript|data:text)[^"']*\2/gi, '$1="#"');
 }
+// zdjęcia i grafiki w informacji: dołączane do wiadomości (cid), więc klient widzi je od razu – także w Gmailu i Outlooku
+const IMG_PATH = /^[a-f0-9-]{36}\/[\w.-]{1,80}$/i;
+async function mailImages(body: any, rich: string) {
+  const att: any[] = []; let html = rich, n = 0;
+  // 1) grafiki wklejone w gotowy mail jako data:image/… – Gmail ich nie pokazuje, więc zamieniamy je na załączniki cid
+  html = html.replace(/src\s*=\s*(["'])data:(image\/(?:png|jpe?g|gif|webp));base64,([A-Za-z0-9+/=\s]+)\1/gi, (_m, q, type, data) => {
+    if (n >= 20) return 'src=""';
+    const cid = `g${++n}@rdp`; att.push({ filename: `grafika-${n}.${type.split('/')[1].replace('jpeg', 'jpg')}`, content: data.replace(/\s+/g, ''), encoding: 'base64', contentType: type, cid });
+    return `src=${q}cid:${cid}${q}`;
+  });
+  // 2) zdjęcia dodane w trybie „Zwykły tekst” – pliki z magazynu mail-grafiki
+  const paths = Array.isArray(body.images) ? body.images.map(String).filter((p: string) => IMG_PATH.test(p)).slice(0, 10) : [];
+  const tags: string[] = [];
+  for (const p of paths) {
+    const { data, error } = await admin.storage.from('mail-grafiki').download(p);
+    if (error || !data) throw new Error('Nie udało się pobrać zdjęcia do maila – dodaj je jeszcze raz.');
+    const buf = new Uint8Array(await data.arrayBuffer());
+    if (buf.length > 8 * 1024 * 1024) throw new Error('Zdjęcie jest większe niż 8 MB.');
+    const cid = `z${++n}@rdp`, type = data.type || 'image/jpeg';
+    att.push({ filename: p.split('/')[1], content: buf, contentType: type, cid });
+    tags.push(`<div style="margin:14px 0 0;"><img src="cid:${cid}" alt="" style="display:block;max-width:100%;height:auto;border:0;"></div>`);
+  }
+  return { att, html, imgHtml: tags.join('') };
+}
 async function broadcast(sb: any, body: any, cfg: { sub: string; from: string }, memberId: string) {
   const subject = String(body.subject || '').trim().slice(0, 200);
-  const rich = typeof body.html === 'string' && body.html.trim() ? cleanHtml(String(body.html).slice(0, 400000)) : '';
+  const rich0 = typeof body.html === 'string' && body.html.trim() ? cleanHtml(String(body.html).slice(0, 12000000)) : '';
+  let imgs: { att: any[]; html: string; imgHtml: string };
+  try { imgs = await mailImages(body, rich0); } catch (e) { return json({ error: String((e as Error).message || e) }, 200); }
+  const rich = imgs.html;
+  const richStore = rich0 ? rich0.replace(/src\s*=\s*(["'])data:image\/[^"']+\1/gi, 'src=""').slice(0, 400000) : '';
   const text0 = rich ? htmlToText(rich.replace(/<(style|head|title)[\s\S]*?<\/\1>/gi, '')).replace(/\n{3,}/g, '\n\n').trim().slice(0, 20000) : String(body.body || '').slice(0, 20000);
   if (!subject || !text0.trim()) return json({ error: 'Pusty temat lub treść' }, 400);
   const { data: me } = await admin.from('team_members').select('full_name, job_title, email').eq('id', memberId).single();
@@ -142,14 +138,14 @@ async function broadcast(sb: any, body: any, cfg: { sub: string; from: string },
   const text = text0 + (sig.text ? '\n' + sig.text : '');
   const sigBlock = sig.sigHtml ? '<br><br>' + sig.sigHtml : sig.text ? '<br>' + bodyHtml(sig.text) : '';
   const html = rich ? (/<\/body>/i.test(rich) ? rich.replace(/<\/body>/i, `<div style="max-width:640px;margin:0 auto;padding:0 16px;">${sigBlock}</div></body>`) : rich + sigBlock)
-    : `${bodyHtml(text0)}${sigBlock}`;
+    : `${bodyHtml(text0)}${imgs.imgHtml}${sigBlock}`;
   const groups = String(body.groups || '').slice(0, 300) || null;
   if (body.test) {
     const to = String(me?.email || '');
     if (!emailOk(to)) return json({ error: 'Brak Twojego adresu e-mail w zespole' }, 400);
-    try { await sendMail(cfg, FROM_NAME, to, '[TEST] ' + subject, text, html); }
+    try { await sendMail(cfg, FROM_NAME, to, '[TEST] ' + subject, text, html, [], imgs.att); }
     catch (e) { const m = String((e as Error).message || e); return json(/^not_(configured|authorized)/.test(m) ? { error: 'not_configured', detail: m.slice(0, 300) } : { error: m.slice(0, 300) }, 200); }
-    await admin.from('mail_broadcasts').insert({ subject, body: text0, html: rich || null, groups, recipients: 1, clients: 0, status: 'test', sent_by: memberId });
+    await admin.from('mail_broadcasts').insert({ subject, body: text0, html: richStore || null, groups, recipients: 1, clients: 0, status: 'test', sent_by: memberId });
     return json({ test: true, email: to });
   }
   const ids = Array.isArray(body.client_ids) ? [...new Set(body.client_ids.map(String))].slice(0, 1000) : [];
@@ -166,12 +162,12 @@ async function broadcast(sb: any, body: any, cfg: { sub: string; from: string },
   }
   const all = [...owner.keys()];
   if (!all.length) return json({ error: 'Żaden z wybranych klientów nie ma adresu e-mail' }, 400);
-  const { data: rec } = await admin.from('mail_broadcasts').insert({ subject, body: text0, html: rich || null, groups, recipients: all.length, clients: clients.length - noEmail.length, status: 'wyslano', sent_by: memberId }).select('id').single();
+  const { data: rec } = await admin.from('mail_broadcasts').insert({ subject, body: text0, html: richStore || null, groups, recipients: all.length, clients: clients.length - noEmail.length, status: 'wyslano', sent_by: memberId }).select('id').single();
   let ok = 0, failed = 0; const errors: string[] = []; const okClients = new Set<string>();
   for (let i = 0; i < all.length; i += 90) {
     const batch = all.slice(i, i + 90);
     try {
-      await sendMail(cfg, FROM_NAME, cfg.from, subject, text, html, batch);
+      await sendMail(cfg, FROM_NAME, cfg.from, subject, text, html, batch, imgs.att);
       ok += batch.length; batch.forEach(e => (owner.get(e) || []).forEach(id => okClients.add(id)));
     } catch (e) {
       const m = String((e as Error).message || e);
