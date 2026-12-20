@@ -8,7 +8,7 @@
   var API = SB + '/functions/v1/spotkania', PAY_API = SB + '/functions/v1/platnosci';
   var APP = 'https://app.ruszniak.io', TERMS = APP + '/umow/regulamin/', PRIVACY = APP + '/umow/prywatnosc/';
   var q = new URLSearchParams(location.search);
-  // /umow/ – okienko na m2tax.pl (bez płatności) i rkdp.pl (płatne konsultacje: płatność całości z góry – imoje, konto RKDP);
+  // /umow/ – okienko na rkdp.pl i m2tax.pl (płatne konsultacje: płatność całości z góry – imoje, konto RKDP);
   // /umow2/ – z ceną i płatnością online dobrowolną
   var PAYMODE = /^\/umow2(\/|$)/.test(location.pathname);
   if (!PAYMODE && (q.get('zaplac') || q.get('platnosc'))) { location.replace('/umow2/' + location.search); return; }
@@ -57,8 +57,9 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.error) throw new Error(j.error || 'Błąd połączenia – spróbuj ponownie.'); return j; }); });
   }
   // cena rodzaju spotkania (brutto) – zależy od strony, z której klient się umawia
-  function upfront(t) { return !!(cfg && cfg.pay_upfront && CHANNEL === 'rkdp' && Number(t.price_rkdp) > 0); }
-  function priceOf(t) { return upfront(t) ? Number(t.price_rkdp) : PAYMODE ? Number(CHANNEL === 'm2tax' ? t.price_m2tax : t.price_rkdp) || 0 : 0; }
+  function sitePrice(t) { return Number(CHANNEL === 'm2tax' ? t.price_m2tax : t.price_rkdp) || 0; }
+  function upfront(t) { return !!(cfg && cfg.pay_upfront && (CHANNEL === 'rkdp' || CHANNEL === 'm2tax') && sitePrice(t) > 0); }
+  function priceOf(t) { return upfront(t) ? sitePrice(t) : PAYMODE ? Number(CHANNEL === 'm2tax' ? t.price_m2tax : t.price_rkdp) || 0 : 0; }
   var SELLER = 'RKDP spółka doradztwa podatkowego sp. z o.o., ul. Czereśniowa 28d, 55-010 Ozorzyce, NIP 8992871126';
   // zasady odwołania opłaconej konsultacji (te same w regulaminie i na serwerze)
   var RULES = 'Odwołanie najpóźniej 24 godziny przed spotkaniem – pełny zwrot wpłaty. Później możesz tylko zmienić termin (najpóźniej 15 minut przed), bez zwrotu. Nieobecność na spotkaniu – wpłata przepada.';

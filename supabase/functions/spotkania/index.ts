@@ -7,11 +7,11 @@
 //  Zespół (zalogowany): create, cancel_staff, reschedule_staff, day (podgląd zajętości), staff_slots
 //  Harmonogram bazy (x-push-secret): cron – przypomnienia dzień przed spotkaniem, podsumowania (notatki Gemini) po spotkaniach w Meet.
 //  summary {id} – pobierz teraz notatki Gemini do notatki wewnętrznej spotkania.
-//  Płatności (imoje, konto RKDP, funkcja „platnosci”): rezerwacja ze strony rkdp.pl na płatną konsultację – płatność całości z góry:
+//  Płatności (imoje, konto RKDP, funkcja „platnosci”): rezerwacja ze strony rkdp.pl albo m2tax.pl na płatną konsultację – płatność całości z góry:
 //   spotkanie 'pending' blokuje termin 20 min (pay_until); po wpłacie „platnosci” woła activate (x-push-secret) → potwierdzenie, Kalendarz Google, e-maile;
 //   bez wpłaty rezerwacja wygasa (expirePending). Zasady: odwołanie ≥ 24 h przed – pełny zwrot; później tylko zmiana terminu (do 15 min przed),
 //   bez zwrotu; niestawienie się – wpłata przepada. Odwołanie przez kancelarię – zwrot zawsze.
-//  Strona M2 TAX (/umow/) – bez płatności; /umow2/ (platnosc: true) i pay_link {id, amount?} – płatność online dobrowolna.
+//  Link bez strony (/umow/) – bez płatności; /umow2/ (platnosc: true) i pay_link {id, amount?} – płatność online dobrowolna.
 // Cena spotkania (brutto) z rodzaju: price_rkdp (strona RKDP / link) albo price_m2tax (strona M2 TAX).
 // Kalendarz Google, e-maile i powiadomienia po utworzeniu / zmianie / odwołaniu spotkania robią się w tle (bg) – odpowiedź od razu.
 // Wydarzenia trafiają do głównych Kalendarzy Google doradców (połączenie z profilu, funkcja „gcal”); e-maile do klientów
@@ -672,9 +672,10 @@ Deno.serve(async (req: Request) => {
       if (type.ask_address && address.length < 6) throw new Http(400, 'Podaj adres, pod którym ma się odbyć spotkanie.');
       if (body.consent !== true) throw new Http(400, 'Zaznacz zgodę na przetwarzanie danych.');
       const channel = ['rkdp', 'm2tax', 'link'].includes(String(body.channel)) ? String(body.channel) : 'link';
-      // strona rkdp.pl: płatna konsultacja – płatność całości z góry (imoje); /umow2/ – cena i płatność dobrowolna; strona M2 TAX – bez płatności
-      const upfront = channel === 'rkdp' && PAY_ON && Number(type.price_rkdp) > 0;
-      const price = upfront ? Number(type.price_rkdp) : body.platnosc === true ? Number(channel === 'm2tax' ? type.price_m2tax : type.price_rkdp) || 0 : 0;
+      // strony rkdp.pl i m2tax.pl: płatna konsultacja – płatność całości z góry (imoje, konto RKDP); /umow2/ – cena i płatność dobrowolna
+      const sitePrice = Number(channel === 'm2tax' ? type.price_m2tax : type.price_rkdp) || 0;
+      const upfront = (channel === 'rkdp' || channel === 'm2tax') && PAY_ON && sitePrice > 0;
+      const price = upfront ? sitePrice : body.platnosc === true ? Number(channel === 'm2tax' ? type.price_m2tax : type.price_rkdp) || 0 : 0;
       if (price > 0 && body.terms !== true) throw new Http(400, 'Zaakceptuj regulamin konsultacji.');
       const { count } = await admin.from('meetings').select('id', { count: 'exact', head: true }).eq('client_email', email).eq('status', 'confirmed').gte('start_at', new Date().toISOString());
       if ((count || 0) >= 3) throw new Http(429, 'Masz już kilka umówionych spotkań – zadzwoń do nas: 883 643 565.');
