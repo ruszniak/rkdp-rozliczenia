@@ -8,6 +8,7 @@ import { obligationsInMonth, KINDS } from './obowiazki.js';
 import { openPop, closePop } from './pop.js';
 import { openDocRequest, uploadLink } from './prosba.js';
 import { rememberRecent } from './cmdk.js';
+import { zusPanel, showsZus } from './zus.js';
 
 let current = null;
 export function closePanel() {
@@ -46,7 +47,7 @@ export async function openClientPanel(id) {
 
   const period = defaultPeriod(), pdate = period + '-01', today = todayIso();
   const [{ data: c, error }, { data: ents }, { data: note }, { data: tickets }, reqs, alerts, files] = await Promise.all([
-    sb.from('clients').select(CLIENT_COLS + ',address,regon,notes').eq('id', id).maybeSingle(),
+    sb.from('clients').select(CLIENT_COLS + ',address,regon,notes,business_start,suspended_from,suspended_to,hr_notes').eq('id', id).maybeSingle(),
     sb.from('checklist_entries').select('id,client_id,task_code,status,updated_by,updated_at').eq('client_id', id).eq('period', pdate),
     sb.from('period_notes').select('notes,questions').eq('client_id', id).eq('period', pdate).maybeSingle(),
     sb.from('rkdp_tickets').select('id,no,title,status,due_date,priority').eq('client_id', id).in('status', ['nowe', 'w_toku', 'czeka']).order('due_date'),
@@ -124,6 +125,7 @@ export async function openClientPanel(id) {
     sec(`Bieżący miesiąc – ${periodLabel(period).toLowerCase()}`, cellsBox,
       note?.notes || note?.questions ? h('div', { class: 'cp-note' }, note.notes ? h('p', {}, h('b', {}, 'Uwagi: '), note.notes) : null, note.questions ? h('p', {}, h('b', {}, 'Pytania: '), note.questions) : null) : null,
       files.length ? h('p', { class: 'muted small' }, `Załączniki w tym miesiącu: ${files.length}`) : null),
+    showsZus(c) || c.hr_notes || c.hr_id ? sec('Kadry i ZUS', zusPanel(c)) : null,
     c.notes?.trim() ? sec('Notatki stałe', h('div', { class: 'cp-note cp-notes' }, c.notes.trim()),
       h('a', { class: 'small', href: `#/klient/${c.id}`, onclick: () => closePanel() }, 'Edytuj w karcie klienta →')) : null,
     openReq.length ? sec('Prośby o dokumenty', ...openReq.map(r => h('div', { class: 'cp-li' }, h('span', {}, `${periodLabel(String(r.period).slice(0, 7))} · `, r.files_count ? h('b', { class: 'ok-t' }, `wgrano plików: ${r.files_count}`) : r.sent_at ? 'czeka na pliki' : 'nie wysłano'),

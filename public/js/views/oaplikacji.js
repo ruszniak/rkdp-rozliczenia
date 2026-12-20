@@ -100,6 +100,9 @@ const NEWS = [
     'Zasady dla klienta: odwołanie najpóźniej 24 godziny przed – automatyczny zwrot; później tylko zmiana terminu (do 15 minut przed), bez zwrotu; nieobecność – wpłata przepada.',
     'Szczegóły spotkania: stan płatności (opłacone, czeka na płatność, zwrócone) i link do płatności dla klienta. Przy odwołaniu opłaconego spotkania – opcja „Zwróć klientowi wpłatę”.',
   ]],
+  ['2.15', '20 grudnia 2026', [
+    'Szybki podgląd klienta → nowa sekcja „Kadry i ZUS”: aktualny kod ubezpieczenia i do kiedy trwa, wakacje składkowe, data rozpoczęcia działalności, zawieszenie oraz osobne „Notatki kadrowe” (oddzielne od notatek księgowości).',
+  ]],
   ['2.14', '19 grudnia 2026', [
     'Informacja do klientów: zdjęcia i grafiki w mailu – przycisk „Dodaj zdjęcie lub grafikę” albo wklejenie / przeciągnięcie obrazka do treści. Obrazki są dołączane do wiadomości, więc klient widzi je od razu (Gmail, Outlook). Grafiki w „Gotowym mailu (HTML)” też już się wyświetlają.',
   ]],

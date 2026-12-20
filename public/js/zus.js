@@ -126,3 +126,66 @@ export function zusCard(c, { editable = true, onTypeChange } = {}) {
   load();
   return box;
 }
+
+// ---------- Kadry i ZUS w szybkim podglądzie (Rozliczenia → kliknięcie klienta) ----------
+// aktualny kod ubezpieczenia i do kiedy trwa, wakacje składkowe, rozpoczęcie działalności, zawieszenie, notatki kadrowe
+const endOf = r => {
+  if (r.valid_to) return r.valid_to;
+  if (r.zus_type === 'ulga_na_start') { const d = new Date(r.valid_from + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + 6); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
+  if (r.zus_type === 'preferencyjny') return lastDay(addM(r.valid_from.slice(0, 7) + '-01', 23));
+  return '';
+};
+const LIMIT = { ulga_na_start: 6, preferencyjny: 24, maly_zus_plus: 36 };
+export function zusPanel(c, { onSaved } = {}) {
+  const box = h('div', { class: 'cp-zus' }, h('p', { class: 'hint' }, 'Wczytywanie…'));
+  const row = (k, ...v) => h('div', { class: 'cp-zrow' }, h('span', { class: 'muted' }, k), h('span', {}, ...v));
+  async function load() {
+    const { data } = await sb.from('client_zus').select('*').eq('client_id', c.id).order('valid_from');
+    const rows = data || [], now = today(), y = +now.slice(0, 4);
+    const sk = rows.filter(r => r.kind === 'skladki'), hol = rows.filter(r => r.kind === 'wakacje');
+    const cur = [...sk].reverse().find(r => r.valid_from <= now && (!r.valid_to || r.valid_to >= now)) || null;
+    const next = cur ? sk.find(r => r.valid_from > now) : sk.find(r => r.valid_from > now);
+    const holY = hol.find(r => +r.valid_from.slice(0, 4) === y), holPrev = hol.filter(r => r !== holY).map(r => monLbl(r.valid_from)).reverse();
+    const end = cur ? endOf(cur) : '';
+    const lim = cur && LIMIT[cur.zus_type];
+    const susp = c.status === 'zawieszony' || (c.suspended_from && c.suspended_from <= now && (!c.suspended_to || c.suspended_to >= now));
+    const notes = h('textarea', { class: 'input cp-hrnotes', rows: 3, placeholder: 'np. 12 – zawiesił działalność = nie robić', maxlength: 4000 }, c.hr_notes || '');
+    let saved = c.hr_notes || '';
+    notes.addEventListener('blur', async () => {
+      const v = notes.value.trim(); if (v === saved.trim()) return;
+      const { error } = await sb.from('clients').update({ hr_notes: v || null }).eq('id', c.id);
+      if (error) return fail(error, 'Nie zapisano notatki');
+      saved = v; c.hr_notes = v || null; toast('Zapisano notatkę kadrową'); onSaved?.();
+    });
+    put(box,
+      row('Kod ubezpieczenia', cur ? h('b', {}, (cur.code || CODE[cur.zus_type] || '–') + ' · ' + (ZUS_SHORT[cur.zus_type] || cur.zus_type)) : h('span', { class: 'muted' }, c.zus_type ? (ZUS_SHORT[c.zus_type] || c.zus_type) + ' (brak historii)' : 'brak danych')),
+      cur ? row('Okres', `od ${fmt(cur.valid_from)}${end ? ` do ${fmt(end)}` : ' – bezterminowo'}`, lim ? h('span', { class: 'muted' }, ` · ${Math.min(months(cur.valid_from, null), lim)} z ${lim} mies.`) : h('span', { class: 'muted' }, ` · ${months(cur.valid_from, null)} mies.`)) : null,
+      next ? row('Następnie', `od ${fmt(next.valid_from)}: ${(next.code ? next.code + ' · ' : '') + (ZUS_SHORT[next.zus_type] || next.zus_type)}`) : null,
+      row('Wakacje składkowe ' + y, holY ? h('b', {}, monLbl(holY.valid_from)) : 'nie wykorzystane', holPrev.length ? h('span', { class: 'muted' }, ' · wcześniej: ' + holPrev.join(', ')) : null),
+      row('Działalność od', c.business_start ? fmt(c.business_start) : h('span', { class: 'muted' }, 'nie wpisano')),
+      row('Zawieszenie', susp ? h('b', { class: 'cp-susp' }, 'zawieszona' + (c.suspended_from ? ` od ${fmt(c.suspended_from)}` : '') + (c.suspended_to ? ` do ${fmt(c.suspended_to)}` : '')) : c.suspended_from ? `${fmt(c.suspended_from)} – ${c.suspended_to ? fmt(c.suspended_to) : '…'}` : 'nie'),
+      h('div', { class: 'row-btns', style: { margin: '6px 0 10px' } },
+        h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: edit }, 'Zmień daty'),
+        h('a', { class: 'small', href: `#/klient/${c.id}` }, 'Historia ZUS w karcie klienta →')),
+      h('label', { class: 'field' }, h('span', {}, 'Notatki kadrowe'), notes));
+  }
+  function edit() {
+    const bs = h('input', { class: 'input', type: 'date', value: c.business_start || '' });
+    const sf = h('input', { class: 'input', type: 'date', value: c.suspended_from || '' });
+    const st = h('input', { class: 'input', type: 'date', value: c.suspended_to || '' });
+    modal('Kadry – daty', h('div', { class: 'form-grid' },
+      h('label', { class: 'field' }, h('span', {}, 'Data rozpoczęcia działalności'), bs),
+      h('label', { class: 'field' }, h('span', {}, 'Zawieszenie od'), sf),
+      h('label', { class: 'field' }, h('span', {}, 'Zawieszenie do (puste = trwa)'), st),
+      h('p', { class: 'small muted' }, 'Po wznowieniu wpisz datę „do”. Puste pola = brak zawieszenia.')),
+    close => [h('button', { class: 'btn btn-ghost', onclick: close }, 'Anuluj'), h('button', { class: 'btn btn-primary', onclick: async () => {
+      if (st.value && !sf.value) return toast('Podaj datę „zawieszenie od”', true);
+      if (st.value && st.value < sf.value) return toast('Data „do” jest wcześniejsza niż „od”', true);
+      const v = { business_start: bs.value || null, suspended_from: sf.value || null, suspended_to: st.value || null };
+      const { error } = await sb.from('clients').update(v).eq('id', c.id); if (error) return fail(error);
+      Object.assign(c, v); close(); toast('Zapisano'); load(); onSaved?.();
+    } }, 'Zapisz')]);
+  }
+  load();
+  return box;
+}
