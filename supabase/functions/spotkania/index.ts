@@ -7,9 +7,12 @@
 //  Zespół (zalogowany): create, cancel_staff, reschedule_staff, day (podgląd zajętości), staff_slots
 //  Harmonogram bazy (x-push-secret): cron – przypomnienia dzień przed spotkaniem, podsumowania (notatki Gemini) po spotkaniach w Meet.
 //  summary {id} – pobierz teraz notatki Gemini do notatki wewnętrznej spotkania.
-//  Rezerwacja ze strony /umow/ – bez płatności; ze strony /umow2/ (platnosc: true) – z ceną rodzaju spotkania i płatnością online.
-//  pay_link {id, amount?} – e-mail do klienta z linkiem do płatności (Przelewy24, funkcja „platnosci”) – np. po spotkaniu.
-// Cena spotkania (brutto) z rodzaju: price_rkdp (strona RKDP / link) albo price_m2tax (strona M2 TAX); płatność zawsze dobrowolna.
+//  Płatności (imoje, konto RKDP, funkcja „platnosci”): rezerwacja ze strony rkdp.pl na płatną konsultację – płatność całości z góry:
+//   spotkanie 'pending' blokuje termin 20 min (pay_until); po wpłacie „platnosci” woła activate (x-push-secret) → potwierdzenie, Kalendarz Google, e-maile;
+//   bez wpłaty rezerwacja wygasa (expirePending). Zasady: odwołanie ≥ 24 h przed – pełny zwrot; później tylko zmiana terminu (do 15 min przed),
+//   bez zwrotu; niestawienie się – wpłata przepada. Odwołanie przez kancelarię – zwrot zawsze.
+//  Strona M2 TAX (/umow/) – bez płatności; /umow2/ (platnosc: true) i pay_link {id, amount?} – płatność online dobrowolna.
+// Cena spotkania (brutto) z rodzaju: price_rkdp (strona RKDP / link) albo price_m2tax (strona M2 TAX).
 // Kalendarz Google, e-maile i powiadomienia po utworzeniu / zmianie / odwołaniu spotkania robią się w tle (bg) – odpowiedź od razu.
 // Wydarzenia trafiają do głównych Kalendarzy Google doradców (połączenie z profilu, funkcja „gcal”); e-maile do klientów
 // wychodzą z adresu z ustawień (domyślnie app@ruszniak.io, alias konta SMTP_USER) z plikiem .ics.
@@ -29,8 +32,10 @@ const CLIENT_ID = Deno.env.get('GOOGLE_CLIENT_ID') || '';
 const CLIENT_SECRET = Deno.env.get('GOOGLE_CLIENT_SECRET') || '';
 const API = 'https://www.googleapis.com/calendar/v3';
 const TZ = 'Europe/Warsaw';
-// płatności online działają dopiero po wpisaniu danych Przelewy24 (sekrety funkcji) – do tego czasu bez przycisku „Zapłać” w e-mailach
-const P24_ON = !!(Deno.env.get('P24_MERCHANT_ID') && Deno.env.get('P24_CRC') && Deno.env.get('P24_API_KEY'));
+// płatności online działają dopiero po wpisaniu danych imoje (sekrety funkcji „platnosci” i tej funkcji) – do tego czasu bez płatności
+const PAY_ON = !!(Deno.env.get('IMOJE_MERCHANT_ID') && Deno.env.get('IMOJE_SERVICE_ID') && Deno.env.get('IMOJE_SERVICE_KEY') && Deno.env.get('IMOJE_TOKEN'));
+const REFUND_H = 24, CHANGE_MIN = 15, HOLD_MIN = 20;   // zwrot przy odwołaniu ≥ 24 h przed; zmiana terminu do 15 min przed; 20 min na wpłatę
+const SELLER = 'RKDP spółka doradztwa podatkowego sp. z o.o., ul. Czereśniowa 28d, 55-010 Ozorzyce, NIP 8992871126';
 const SMTP_USER = (Deno.env.get('SMTP_USER') || '').trim(), SMTP_PASS = (Deno.env.get('SMTP_PASS') || '').replace(/\s+/g, '');
 class Http extends Error { constructor(public status: number, msg: string) { super(msg); } }
 
@@ -194,7 +199,7 @@ async function computeSlots(S: any, o: Opts) {
   const excl = o.exclude ? (mm || []).find((x: any) => x.meeting_id === o.exclude) : null;
   const exS = excl ? Date.parse((excl as any).meetings.start_at) : 0, exE = excl ? Date.parse((excl as any).meetings.end_at) : 0;
   await Promise.all(o.members.map(async m => {
-    const own = (mm || []).filter((x: any) => x.member_id === m && x.meeting_id !== o.exclude && x.meetings.status === 'confirmed')
+    const own = (mm || []).filter((x: any) => x.member_id === m && x.meeting_id !== o.exclude && x.meetings.status !== 'cancelled')   // także rezerwacje czekające na wpłatę
       .map((x: any) => ({ s: Date.parse(x.meetings.start_at), e: Date.parse(x.meetings.end_at), mid: x.meeting_id }));
     const g = await googleBusy(m, fromMs, toMs);
     google[m] = !!g;
@@ -269,7 +274,12 @@ async function mailClient(c: Ctx, kind: Kind) {
   }[kind];
   // płatność online (dobrowolna): przycisk w e-mailach, dopóki konsultacja nie jest opłacona
   const price = Number(m.price) || 0, payUrl = `${S.app_url}/umow/?t=${m.token}&zaplac=1`;
-  const showPay = P24_ON && price > 0 && !m.paid_at && kind !== 'odwolanie';
+  const showPay = PAY_ON && price > 0 && !m.paid_at && kind !== 'odwolanie';
+  // opłacona konsultacja: zasady odwołania; odwołanie po wpłacie – informacja o zwrocie albo jego braku
+  const paidOk = !!m.paid_at && !m.refunded_at;
+  const rules = `Konsultacja opłacona (${zl(price)}). Odwołanie najpóźniej ${REFUND_H} godziny przed spotkaniem – pełny zwrot wpłaty. Później możesz już tylko zmienić termin (najpóźniej ${CHANGE_MIN} minut przed spotkaniem), bez zwrotu. Nieobecność na spotkaniu – wpłata przepada.`;
+  const policy = kind === 'odwolanie' ? (m.refunded_at || /zwrot nie wykonał/.test(m.cancel_reason || '') ? `Zwracamy wpłatę ${zl(price)} tą samą metodą płatności – pieniądze wrócą zwykle w ciągu kilku dni roboczych.` : m.paid_at ? 'Spotkanie odwołano później niż 24 godziny przed terminem – zgodnie z regulaminem wpłata nie podlega zwrotowi.' : '')
+    : paidOk && kind !== 'platnosc' ? rules : '';
   const where = whereOf(c);
   const whereHtml = m.mode === 'meet' && m.meet_url ? `<a href="${esc(m.meet_url)}" style="color:#2563EB;font-weight:bold;">Dołącz przez Google Meet</a>`
     : m.mode === 'office' ? `${esc(m.place || '')}${type?.map_url ? ` · <a href="${esc(type.map_url)}" style="color:#2563EB;">mapa</a>` : ''}` : esc(where);
@@ -284,14 +294,15 @@ async function mailClient(c: Ctx, kind: Kind) {
 <table style="border-collapse:collapse;background:#F3F4F6;border-radius:12px;width:100%;" cellpadding="0" cellspacing="0"><tr><td style="padding:12px 16px;"><table cellpadding="0" cellspacing="0">
 ${row('Termin', esc(when))}${row('Rodzaj', esc(tname))}${row('Doradca', esc(adv))}${row(m.mode === 'office' ? 'Miejsce' : 'Gdzie', whereHtml)}
 </table></td></tr></table>
+${policy ? `<p style="font-size:12.5px;color:#4B5563;line-height:1.55;margin:14px 0 0;">${esc(policy)}</p>` : ''}
 ${showPay ? `<div style="margin-top:16px;padding:14px 16px;border-radius:12px;background:#EFF6FF;border:1px solid #BFDBFE;"><div style="font-size:14px;font-weight:bold;color:#111827;margin:0 0 4px;">Koszt konsultacji: ${zl(price)}</div><div style="font-size:12.5px;color:#4B5563;line-height:1.5;margin:0 0 10px;">${kind === 'platnosc' ? 'Zapłać wygodnie online – BLIK, szybki przelew albo karta.' : 'Możesz zapłacić od razu online (BLIK, szybki przelew, karta) – albo po spotkaniu. Płatność z góry nie jest obowiązkowa.'}</div>${btn(payUrl, `Zapłać ${zl(price)}`, true)}</div>` : ''}
 <div style="margin-top:18px;">${kind === 'odwolanie' ? btn(`${S.app_url}/umow/`, 'Umów nowy termin', true) : kind === 'platnosc' ? '' : btn(manage, 'Zmień termin lub odwołaj', false)}</div>
 ${kind !== 'odwolanie' && kind !== 'platnosc' ? `<p style="font-size:12.5px;color:#6B7280;line-height:1.55;margin:12px 0 0;">W załączniku jest plik do dodania spotkania do kalendarza. ${kind === 'potwierdzenie' ? 'Dzień przed spotkaniem wyślemy przypomnienie. ' : ''}Jeśli masz dokumenty dotyczące sprawy, możesz odpowiedzieć na tę wiadomość i je dołączyć.</p>` : ''}
 </div>
-<div style="border-top:1px solid #F1F2F4;padding:14px 24px;font-size:11.5px;color:#9CA3AF;line-height:1.5;">Wiadomość wysłana automatycznie ${kind === 'platnosc' ? 'po spotkaniu' : 'po umówieniu spotkania'}. Masz pytanie? Po prostu odpowiedz na tę wiadomość.${showPay ? `<br>Usługodawca: M2 TAX Doradcy Podatkowi Otręba Ruszniak sp. p., ul. Zwycięska 3, 53-033 Wrocław, NIP 8993058189 · <a href="${S.app_url}/umow/regulamin/" style="color:#9CA3AF;">Regulamin</a> · płatności: Przelewy24.` : ''}<table cellpadding="0" cellspacing="0" role="presentation" style="margin-top:12px;padding-top:12px;border-top:1px solid #F1F2F4;width:100%;"><tr><td style="vertical-align:middle;width:36px;"><div style="width:26px;height:26px;line-height:26px;border-radius:7px;background:#13161C;color:#ffffff;text-align:center;font-size:10px;font-weight:bold;">rdp.</div></td><td style="vertical-align:middle;font-size:12px;color:#4B5563;">Serwis <a href="https://app.ruszniak.io" style="color:#4B5563;font-weight:bold;text-decoration:none">rdp.app</a> należy do <a href="https://rkdp.pl" style="color:#2563EB;font-weight:bold;text-decoration:none;">@RKDP</a></td></tr></table></div>
+<div style="border-top:1px solid #F1F2F4;padding:14px 24px;font-size:11.5px;color:#9CA3AF;line-height:1.5;">Wiadomość wysłana automatycznie ${kind === 'platnosc' ? 'po spotkaniu' : 'po umówieniu spotkania'}. Masz pytanie? Po prostu odpowiedz na tę wiadomość.${showPay || m.paid_at ? `<br>Usługodawca: ${SELLER} · <a href="${S.app_url}/umow/regulamin/" style="color:#9CA3AF;">Regulamin</a> · płatności: imoje (ING Bank Śląski).` : ''}<table cellpadding="0" cellspacing="0" role="presentation" style="margin-top:12px;padding-top:12px;border-top:1px solid #F1F2F4;width:100%;"><tr><td style="vertical-align:middle;width:36px;"><div style="width:26px;height:26px;line-height:26px;border-radius:7px;background:#13161C;color:#ffffff;text-align:center;font-size:10px;font-weight:bold;">rdp.</div></td><td style="vertical-align:middle;font-size:12px;color:#4B5563;">Serwis <a href="https://app.ruszniak.io" style="color:#4B5563;font-weight:bold;text-decoration:none">rdp.app</a> należy do <a href="https://rkdp.pl" style="color:#2563EB;font-weight:bold;text-decoration:none;">@RKDP</a></td></tr></table></div>
 </div></body></html>`;
   const text = [`${head}`, '', `${first ? `Dzień dobry ${first}, ` : 'Dzień dobry, '}${intro}`, '', `Termin: ${when}`, `Rodzaj: ${tname}`, `Doradca: ${adv}`, `${m.mode === 'office' ? 'Miejsce' : 'Gdzie'}: ${where}`,
-    ...(m.mode === 'office' && type?.map_url ? [`Mapa: ${type.map_url}`] : []), '', ...(showPay ? [`Koszt konsultacji: ${zl(price)} – ${kind === 'platnosc' ? 'płatność online' : 'możesz zapłacić od razu online albo po spotkaniu'}: ${payUrl}`, ''] : []),
+    ...(m.mode === 'office' && type?.map_url ? [`Mapa: ${type.map_url}`] : []), '', ...(policy ? [policy, ''] : []), ...(showPay ? [`Koszt konsultacji: ${zl(price)} – ${kind === 'platnosc' ? 'płatność online' : 'możesz zapłacić od razu online albo po spotkaniu'}: ${payUrl}`, ''] : []),
     kind === 'odwolanie' ? `Nowy termin: ${S.app_url}/umow/` : kind === 'platnosc' ? '' : `Zmiana terminu lub odwołanie: ${manage}`, '', '--', 'Serwis rdp.app (app.ruszniak.io) należy do @RKDP (rkdp.pl)'].join('\n').trim();
   const desc = [m.mode === 'meet' && m.meet_url ? `Google Meet: ${m.meet_url}` : '', `Doradca: ${adv}`, `Zmiana lub odwołanie: ${manage}`].filter(Boolean).join('\n');
   const replyTo = advisors[0]?.email || S.from_email;
@@ -462,8 +473,13 @@ async function createMeeting(S: any, row: any, memberIds: string[], actor: strin
     if ((e2 as any).code === '23P01') throw new Http(409, 'Ten termin został właśnie zajęty – wybierz inną godzinę.');
     throw e2;
   }
-  // Kalendarz Google (z linkiem Meet), potwierdzenie dla klienta i powiadomienia zespołu – w tle, ekran nie czeka
-  bg((async () => {
+  // rezerwacja czekająca na wpłatę – bez kalendarza i e-maili (zrobią się po wpłacie, akcja activate)
+  if (m.status !== 'pending') afterCreate(S, m, memberIds, actor);
+  return { meeting: m, mailed: m.status !== 'pending' && !!(m.client_email && m.notify_client && SMTP_USER && SMTP_PASS), google: 'tlo' };
+}
+// Kalendarz Google (z linkiem Meet), potwierdzenie dla klienta i powiadomienia zespołu – w tle, ekran nie czeka
+function afterCreate(S: any, m: any, memberIds: string[], actor: string | null) {
+  return bg((async () => {
     const c = await ctxOf(m, S);
     const { gcal, meet } = await pushEvents(c, memberIds);
     const { data: m2 } = await admin.from('meetings').update({ gcal, meet_url: meet, updated_at: new Date().toISOString() }).eq('id', m.id).select('*').single();
@@ -474,17 +490,39 @@ async function createMeeting(S: any, row: any, memberIds: string[], actor: strin
     // rezerwacja klienta ze strony (m2tax.pl, rkdp.pl, link) – e-mail do doradcy
     if (actor || m.source === 'www') { try { await mailTeam(c, memberIds, actor, actor ? 'nowe' : 'www'); } catch (e) { console.error('mail zespół', e); } }
   })());
-  return { meeting: m, mailed: !!(m.client_email && m.notify_client && SMTP_USER && SMTP_PASS), google: 'tlo' };
 }
-async function cancelMeeting(m: any, reason: string | null, actor: string | null, notifyClient: boolean) {
+// nieopłacone rezerwacje po czasie na wpłatę – termin się zwalnia (bez e-maili, klient nie dokończył rezerwacji)
+async function expirePending() {
+  const { data } = await admin.from('meetings').select('id').eq('status', 'pending').lt('pay_until', new Date().toISOString()).limit(50);
+  for (const x of data || []) {
+    await admin.from('meeting_members').update({ active: false }).eq('meeting_id', x.id);
+    await admin.from('meetings').update({ status: 'cancelled', cancelled_at: new Date().toISOString(), cancel_reason: 'Rezerwacja nieopłacona w czasie – wygasła', updated_at: new Date().toISOString() }).eq('id', x.id).eq('status', 'pending');
+    await admin.from('meeting_payments').update({ status: 'wygasla' }).eq('meeting_id', x.id).eq('status', 'nowa');
+  }
+}
+// zwrot wpłaty przez funkcję „platnosci” (imoje)
+async function refundPayment(id: string, title: string) {
+  const s = await hookSecret();
+  const r = await fetch(`${SB_URL}/functions/v1/platnosci`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-push-secret': s }, body: JSON.stringify({ action: 'refund', meeting_id: id, title }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw new Error('zwrot: ' + JSON.stringify(j).slice(0, 200));
+  return j;
+}
+const paidOnline = (m: any) => !!m.paid_at && !m.refunded_at;
+const msLeft = (m: any) => Date.parse(m.start_at) - Date.now();
+async function cancelMeeting(m: any, reason: string | null, actor: string | null, notifyClient: boolean, doRefund = false) {
   if (m.status === 'cancelled') return m;
+  // zwrot wpłaty przed wysłaniem e-maila (e-mail informuje o zwrocie); błąd zwrotu nie blokuje odwołania – zespół dostaje informację
+  let refundErr = '';
+  if (doRefund && paidOnline(m)) { try { await refundPayment(m.id, 'Zwrot za odwołaną konsultację'); } catch (e) { console.error(e); refundErr = String((e as Error).message); } }
+  if (refundErr) reason = `${reason ? reason + ' · ' : ''}UWAGA: zwrot nie wykonał się automatycznie – zrób go w panelu imoje`;
   await admin.from('meeting_members').update({ active: false }).eq('meeting_id', m.id);
-  const { data: m2 } = await admin.from('meetings').update({ status: 'cancelled', cancelled_at: new Date().toISOString(), cancel_reason: reason, updated_at: new Date().toISOString() }).eq('id', m.id).select('*').single();
+  const { data: m2 } = await admin.from('meetings').update({ status: 'cancelled', cancelled_at: new Date().toISOString(), cancel_reason: reason, pay_until: null, updated_at: new Date().toISOString() }).eq('id', m.id).select('*').single();
   bg((async () => {
     await dropEvents(m);
     const c = await ctxOf(m2);
     if (notifyClient) { try { await mailClient(c, 'odwolanie'); } catch (e) { console.error('mail', e); } }
-    await notifyTeam(m.id, actor ? 'odwolane_zespol' : 'odwolane', actor);
+    if (m.status !== 'pending') await notifyTeam(m.id, actor ? 'odwolane_zespol' : 'odwolane', actor);   // nieopłacona rezerwacja – bez powiadomień
   })());
   return m2;
 }
@@ -554,7 +592,12 @@ async function resolveOnly(v: unknown): Promise<string | null> {
 const publicMeeting = async (m: any) => {
   const c = await ctxOf(m);
   return { id: m.id, status: m.status, start: m.start_at, end: m.end_at, type_id: m.type_id, type: c.type?.name || m.title, mode: m.mode, place: m.place, meet_url: m.status === 'confirmed' ? m.meet_url : null,
-    map_url: c.type?.map_url || null, advisors: c.advisors.map(a => ({ id: a.id, name: a.full_name })), client_name: m.client_name, token: m.token, price: Number(m.price) || 0, paid: !!m.paid_at, can_change: m.status === 'confirmed' && Date.parse(m.start_at) > Date.now() + 2 * 3600_000 };
+    map_url: c.type?.map_url || null, advisors: c.advisors.map(a => ({ id: a.id, name: a.full_name })), client_name: m.client_name, token: m.token, price: Number(m.price) || 0, paid: !!m.paid_at, refunded: !!m.refunded_at,
+    pending: m.status === 'pending', pay_until: m.pay_until || null, refund_h: REFUND_H, change_min: CHANGE_MIN,
+    // opłacone: zmiana terminu do 15 min przed, odwołanie ze zwrotem do 24 h przed; nieopłacone – zmiana i odwołanie do 2 h przed
+    can_change: m.status === 'confirmed' && msLeft(m) > (paidOnline(m) ? CHANGE_MIN * 60_000 : 2 * 3600_000),
+    can_cancel: m.status === 'confirmed' && msLeft(m) > (paidOnline(m) ? CHANGE_MIN * 60_000 : 2 * 3600_000),
+    refund_ok: paidOnline(m) && msLeft(m) >= REFUND_H * 3600_000, cancel_reason: m.status === 'cancelled' ? m.cancel_reason : null };
 };
 
 Deno.serve(async (req: Request) => {
@@ -575,16 +618,18 @@ Deno.serve(async (req: Request) => {
       const ids = [...new Set(types.flatMap((t: any) => t.advisors || []))];
       const { data: adv } = ids.length ? await admin.from('team_members').select('id,full_name,job_title,active,avatar').in('id', ids) : { data: [] };
       return json({
-        types, only, max_days: S.max_days, min_notice_h: S.min_notice_h,
+        types, only, max_days: S.max_days, min_notice_h: S.min_notice_h, pay_upfront: PAY_ON, refund_h: REFUND_H, change_min: CHANGE_MIN, hold_min: HOLD_MIN, seller: SELLER,
         advisors: (adv || []).filter((a: any) => a.active).map((a: any) => ({ id: a.id, name: a.full_name, title: a.job_title || 'Doradca podatkowy', initials: a.full_name.split(/\s+/).map((x: string) => x[0]).join('').slice(0, 2), photo: /^data:image\/(jpeg|png|webp);base64,/.test(a.avatar || '') ? a.avatar : null })),
       });
     }
     if (action === 'slots' || action === 'book' || action === 'reschedule') {
+      await expirePending();
       let type: any, members: string[], excl: string | undefined, mt: any = null;
       if (action === 'reschedule') {
         const { data } = await admin.from('meetings').select('*').eq('token', clean(body.token, 80)).maybeSingle();
         if (!data || data.status !== 'confirmed') throw new Http(404, 'Nie znaleziono aktywnego spotkania.');
-        if (Date.parse(data.start_at) < Date.now() + 2 * 3600_000) throw new Http(400, 'Termin można zmienić najpóźniej 2 godziny przed spotkaniem – zadzwoń: 883 643 565.');
+        if (paidOnline(data) ? msLeft(data) < CHANGE_MIN * 60_000 : msLeft(data) < 2 * 3600_000)
+          throw new Http(400, `Termin można zmienić najpóźniej ${paidOnline(data) ? CHANGE_MIN + ' minut' : '2 godziny'} przed spotkaniem – zadzwoń: 883 643 565.`);
         mt = data; excl = data.id;
         const c = await ctxOf(data, S); type = c.type || { duration_min: (Date.parse(data.end_at) - Date.parse(data.start_at)) / 60000, advisors: c.advisors.map(a => a.id) };
         members = c.advisors.map(a => a.id);
@@ -627,8 +672,9 @@ Deno.serve(async (req: Request) => {
       if (type.ask_address && address.length < 6) throw new Http(400, 'Podaj adres, pod którym ma się odbyć spotkanie.');
       if (body.consent !== true) throw new Http(400, 'Zaznacz zgodę na przetwarzanie danych.');
       const channel = ['rkdp', 'm2tax', 'link'].includes(String(body.channel)) ? String(body.channel) : 'link';
-      // cena tylko przy rezerwacji z płatnością (strona /umow2/); /umow/ (okienka na m2tax.pl i rkdp.pl) – bez płatności
-      const price = body.platnosc === true ? Number(channel === 'm2tax' ? type.price_m2tax : type.price_rkdp) || 0 : 0;
+      // strona rkdp.pl: płatna konsultacja – płatność całości z góry (imoje); /umow2/ – cena i płatność dobrowolna; strona M2 TAX – bez płatności
+      const upfront = channel === 'rkdp' && PAY_ON && Number(type.price_rkdp) > 0;
+      const price = upfront ? Number(type.price_rkdp) : body.platnosc === true ? Number(channel === 'm2tax' ? type.price_m2tax : type.price_rkdp) || 0 : 0;
       if (price > 0 && body.terms !== true) throw new Http(400, 'Zaakceptuj regulamin konsultacji.');
       const { count } = await admin.from('meetings').select('id', { count: 'exact', head: true }).eq('client_email', email).eq('status', 'confirmed').gte('start_at', new Date().toISOString());
       if ((count || 0) >= 3) throw new Http(429, 'Masz już kilka umówionych spotkań – zadzwoń do nas: 883 643 565.');
@@ -643,25 +689,55 @@ Deno.serve(async (req: Request) => {
       const match = await matchClient(email);
       const r = await createMeeting(S, {
         type_id: type.id, title: type.name, start_at: new Date(startMs).toISOString(), end_at: new Date(startMs + type.duration_min * 60000).toISOString(),
-        source: 'www', channel, price, terms_accepted_at: price > 0 ? new Date().toISOString() : null, mode: type.mode, place: address || type.place, client_name: name, client_email: email, client_phone: phone || null, client_nip: nip || null, topic, ...match, notify_client: true,
+        source: 'www', channel, price, terms_accepted_at: price > 0 ? new Date().toISOString() : null, mode: type.mode,
+        ...(upfront ? { status: 'pending', pay_until: new Date(Date.now() + HOLD_MIN * 60_000).toISOString() } : {}), place: address || type.place, client_name: name, client_email: email, client_phone: phone || null, client_nip: nip || null, topic, ...match, notify_client: true,
       }, [who], null);
-      return json({ ok: true, mailed: r.mailed, meeting: await publicMeeting(r.meeting) });
+      return json({ ok: true, mailed: r.mailed, pay_required: upfront, meeting: await publicMeeting(r.meeting) });
     }
     if (action === 'manage' || action === 'cancel') {
       const { data: m } = await admin.from('meetings').select('*').eq('token', clean(body.token, 80)).maybeSingle();
       if (!m) throw new Http(404, 'Nie znaleziono spotkania – link mógł się zmienić.');
       if (action === 'cancel') {
+        if (m.status === 'pending') return json({ ok: true, meeting: await publicMeeting(await cancelMeeting(m, 'Klient zrezygnował przed płatnością', null, false)) });
         if (m.status !== 'confirmed') return json({ ok: true, meeting: await publicMeeting(m) });
-        if (Date.parse(m.start_at) < Date.now()) throw new Http(400, 'To spotkanie już się odbyło.');
+        if (msLeft(m) <= 0) throw new Http(400, 'To spotkanie już się odbyło.');
+        if (paidOnline(m)) {
+          if (msLeft(m) < CHANGE_MIN * 60_000) throw new Http(400, 'Spotkanie zaczyna się za chwilę – nie można go już odwołać. Zadzwoń: 883 643 565.');
+          const refundOk = msLeft(m) >= REFUND_H * 3600_000;
+          // później niż 24 h przed: odwołanie tylko po potwierdzeniu, że wpłata przepada (klient może zamiast tego zmienić termin)
+          if (!refundOk && body.no_refund !== true) throw new Http(409, `Do spotkania zostało mniej niż ${REFUND_H} godziny – wpłata nie podlega już zwrotowi. Możesz bezpłatnie zmienić termin.`);
+          return json({ ok: true, refunded: refundOk, meeting: await publicMeeting(await cancelMeeting(m, clean(body.reason, 500) || null, null, true, refundOk)) });
+        }
+        if (msLeft(m) < 2 * 3600_000) throw new Http(400, 'Spotkanie można odwołać najpóźniej 2 godziny przed – zadzwoń: 883 643 565.');
         return json({ ok: true, meeting: await publicMeeting(await cancelMeeting(m, clean(body.reason, 500) || null, null, true)) });
       }
       return json({ meeting: await publicMeeting(m) });
     }
 
     // ===== harmonogram: przypomnienia =====
+    // po wpłacie (funkcja „platnosci”): potwierdzenie rezerwacji czekającej na płatność albo wygasłej, jeśli termin jest nadal wolny
+    if (action === 'activate') {
+      const given = req.headers.get('x-push-secret') || '', s = await hookSecret();
+      if (!given || !s || given !== s) return json({ error: 'Brak dostępu' }, 401);
+      const { data: m } = await admin.from('meetings').select('*').eq('id', clean(body.id, 40)).maybeSingle();
+      if (!m) throw new Http(404, 'Nie znaleziono spotkania.');
+      if (m.status === 'confirmed') return json({ ok: true });
+      if (m.status === 'cancelled' && !/nieopłacona|wygasła/i.test(m.cancel_reason || '')) throw new Http(409, 'Spotkanie odwołane');
+      const { data: mm } = await admin.from('meeting_members').select('member_id').eq('meeting_id', m.id);
+      const ids = (mm || []).map((x: any) => x.member_id);
+      if (m.status === 'cancelled') {
+        if (Date.parse(m.start_at) < Date.now()) throw new Http(409, 'Termin minął');
+        const { error } = await admin.from('meeting_members').update({ active: true }).eq('meeting_id', m.id);
+        if (error) throw new Http(409, 'Termin zajęty');
+      }
+      const { data: m2 } = await admin.from('meetings').update({ status: 'confirmed', pay_until: null, cancelled_at: null, cancel_reason: null, updated_at: new Date().toISOString() }).eq('id', m.id).select('*').single();
+      afterCreate(S, m2, ids, null);
+      return json({ ok: true });
+    }
     if (action === 'cron') {
       const given = req.headers.get('x-push-secret') || '', s = await hookSecret();
       if (!given || !s || given !== s) return json({ error: 'Brak dostępu' }, 401);
+      await expirePending();
       const now = Date.now();
       const { data: list } = await admin.from('meetings').select('*').eq('status', 'confirmed').eq('notify_client', true).not('client_email', 'is', null).is('reminder_sent_at', null)
         .gte('start_at', new Date(now).toISOString()).lte('start_at', new Date(now + 24 * 3600_000).toISOString());
@@ -806,7 +882,8 @@ Deno.serve(async (req: Request) => {
     if (action === 'cancel_staff' || action === 'reschedule_staff') {
       const { data: m } = await user.from('meetings').select('*').eq('id', clean(body.id, 40)).maybeSingle();   // RLS: tylko widoczne dla tej osoby
       if (!m) throw new Http(404, 'Nie znaleziono spotkania.');
-      if (action === 'cancel_staff') return json({ ok: true, meeting: await cancelMeeting(m, clean(body.reason, 500) || null, me, body.notify_client !== false) });
+      // odwołanie przez kancelarię – zwrot wpłaty online (chyba że zespół zaznaczy inaczej, np. klient nie przyszedł)
+      if (action === 'cancel_staff') return json({ ok: true, meeting: await cancelMeeting(m, clean(body.reason, 500) || null, me, body.notify_client !== false, body.refund !== false && msLeft(m) > 0) });
       const startMs = Date.parse(String(body.start || ''));
       if (!startMs) throw new Http(400, 'Wybierz nowy termin.');
       return json({ ok: true, meeting: await moveMeeting(m, startMs, me) });

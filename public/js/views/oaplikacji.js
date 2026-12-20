@@ -3,8 +3,8 @@ import { h } from '../ui.js';
 import { state } from '../store.js';
 import { TERMS_VERSION } from '../regulamin.js';
 
-export const APP_VERSION = '2.14';
-export const APP_DATE = '2026-12-19';
+export const APP_VERSION = '2.15';
+export const APP_DATE = '2026-12-20';
 const DOCS_DATE = '2 listopada 2026 r.';
 
 const OWNER = 'RKDP spółka doradztwa podatkowego sp. z o.o. z siedzibą w Ozorzycach (ul. Czereśniowa 28d, 55-010 Ozorzyce), KRS 0000812185, NIP 8992871126, REGON 384812329';
@@ -95,6 +95,11 @@ export const RODO = [
 
 // historia zmian – od pierwszej wersji (najnowsze na górze)
 const NEWS = [
+  ['2.15', '20 grudnia 2026', [
+    'Płatne konsultacje umawiane przez rkdp.pl są opłacane z góry online (imoje, konto RKDP) – spotkanie potwierdza się i trafia do kalendarza dopiero po wpłacie; nieopłacona rezerwacja zwalnia termin po 20 minutach.',
+    'Zasady dla klienta: odwołanie najpóźniej 24 godziny przed – automatyczny zwrot; później tylko zmiana terminu (do 15 minut przed), bez zwrotu; nieobecność – wpłata przepada.',
+    'Szczegóły spotkania: stan płatności (opłacone, czeka na płatność, zwrócone) i link do płatności dla klienta. Przy odwołaniu opłaconego spotkania – opcja „Zwróć klientowi wpłatę”.',
+  ]],
   ['2.14', '19 grudnia 2026', [
     'Informacja do klientów: zdjęcia i grafiki w mailu – przycisk „Dodaj zdjęcie lub grafikę” albo wklejenie / przeciągnięcie obrazka do treści. Obrazki są dołączane do wiadomości, więc klient widzi je od razu (Gmail, Outlook). Grafiki w „Gotowym mailu (HTML)” też już się wyświetlają.',
   ]],

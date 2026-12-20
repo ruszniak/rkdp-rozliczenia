@@ -38,9 +38,9 @@ const fmtRanges = r => (r || []).map(([a, b]) => `${a.replace(/^0/, '')}–${b.r
 const firstName = n => String(n || '').split(/\s+/)[0];
 const canNotes = () => ['admin', 'full'].includes(state.me?.role);
 const money = v => (v == null || v === '' ? '' : Number(v).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' zł');
-// płatności online (Przelewy24) – w rdp.app wyłączone; rezerwacja z płatnością działa tylko na osobnej stronie /umow2/
-const PAYMENTS = false;
-const PAY = { p24: 'online – Przelewy24', gotowka: 'gotówka', przelew: 'przelew', karta: 'karta / BLIK' };
+// płatności online (imoje, konto RKDP): rezerwacje płatne ze strony rkdp.pl – z góry; link do płatności dla klienta z karty spotkania
+const PAYMENTS = true;
+const PAY = { imoje: 'online – imoje', p24: 'online – Przelewy24', gotowka: 'gotówka', przelew: 'przelew', karta: 'karta / BLIK' };
 
 let typesP = null;
 const loadTypes = (fresh) => (typesP && !fresh ? typesP : (typesP = sb.from('meeting_types').select('*').order('sort').then(r => r.data || [])));
@@ -321,11 +321,14 @@ export async function openMeeting(id, onChange) {
     h('button', { class: 'btn btn-primary btn-sm', onclick: close }, 'Zamknij'),
   ]);
 }
-// ---- płatność za konsultację (Przelewy24, konto M2 TAX): stan + link do płatności dla klienta (np. po spotkaniu) ----
+// ---- płatność za konsultację (imoje, konto RKDP): stan + link do płatności dla klienta (np. po spotkaniu) ----
 function payStaffBox(m, refresh) {
   const money0 = n => `${Number(n).toLocaleString('pl-PL', { maximumFractionDigits: 2 })} zł`;
+  const when = d => new Date(d).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  if (m.refunded_at) return h('div', { class: 'sp-pay' }, h('b', {}, `Wpłata zwrócona – ${money0(m.price)}`), h('small', {}, `zwrot przez imoje · ${when(m.refunded_at)}`));
   if (m.paid_at) return h('div', { class: 'sp-pay paid' }, h('b', {}, `✓ Opłacone online – ${money0(m.price)}`),
-    h('small', {}, `Przelewy24 · ${new Date(m.paid_at).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`));
+    h('small', {}, `imoje · ${when(m.paid_at)}`));
+  if (m.status === 'pending') return h('div', { class: 'sp-pay' }, h('b', {}, 'Rezerwacja czeka na płatność'), h('small', {}, `klient płaci teraz online · termin trzymany do ${hm(m.pay_until)}`));
   const amount = h('input', { class: 'input', type: 'number', min: 1, step: '0.01', style: { maxWidth: '110px' } }); amount.value = Number(m.price) > 0 ? Number(m.price) : '';
   const act = async (send, btn) => {
     if (!(Number(amount.value) > 0)) return toast('Podaj kwotę do zapłaty', true);
@@ -343,7 +346,7 @@ function payStaffBox(m, refresh) {
       h('label', { class: 'sp-pay-amt' }, amount, ' zł'),
       h('button', { class: 'btn btn-primary btn-sm', type: 'button', disabled: !m.client_email, title: m.client_email ? '' : 'Brak e-maila klienta', onclick: e => act(true, e.currentTarget) }, 'Wyślij link do płatności'),
       h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: e => act(false, e.currentTarget) }, 'Kopiuj link')),
-    h('small', { class: 'muted' }, 'Klient zapłaci BLIK-iem, przelewem albo kartą (Przelewy24, konto M2 TAX). Po wpłacie spotkanie samo oznaczy się jako opłacone.'));
+    h('small', { class: 'muted' }, 'Klient zapłaci BLIK-iem, przelewem albo kartą (imoje, konto RKDP). Po wpłacie spotkanie samo oznaczy się jako opłacone.'));
 }
 
 // ---- klient nie przyszedł i nie odwołał: oznaczenie po rozpoczęciu spotkania + ostrzeżenie o wcześniejszych nieobecnościach ----
@@ -499,13 +502,16 @@ async function membersDialog(m, current, onChange) {
 function cancelDialog(m, onChange) {
   const reason = h('input', { class: 'input', placeholder: 'np. choroba – zaproponujemy nowy termin' });
   const notify = h('input', { type: 'checkbox', checked: !!m.client_email && m.notify_client });
+  // opłacone online: odwołanie przez kancelarię – zwrot całej wpłaty (domyślnie); po terminie spotkania bez zwrotu
+  const paid = !!m.paid_at && !m.refunded_at, refund = h('input', { type: 'checkbox', checked: paid && new Date(m.start_at) > new Date() });
   modal('Odwołać spotkanie?', h('div', { style: { display: 'grid', gap: '12px' } },
+    paid ? h('label', { class: 'sp-check' }, refund, `Zwróć klientowi wpłatę ${money(m.price)} (imoje, automatycznie)`) : null,
     h('p', { style: { margin: 0 } }, `${dayLabel(isoDay(new Date(m.start_at)))}, ${hm(m.start_at)} – ${m.private ? m.title : m.client_name || ''}`),
     h('label', { class: 'field' }, h('span', {}, 'Powód (opcjonalnie, nie trafia do klienta)'), reason),
     m.client_email ? h('label', { class: 'sp-check' }, notify, 'Wyślij klientowi e-mail o odwołaniu (z linkiem do nowej rezerwacji)') : null),
   close => [h('button', { class: 'btn btn-ghost', onclick: close }, 'Nie'), h('button', { class: 'btn btn-primary', onclick: async (ev) => {
     ev.target.disabled = true;
-    try { await call('cancel_staff', { id: m.id, reason: reason.value.trim(), notify_client: notify.checked }); close(); toast('Spotkanie odwołane – usunięte też z Kalendarza Google'); onChange?.(); }
+    try { await call('cancel_staff', { id: m.id, reason: reason.value.trim(), notify_client: notify.checked, refund: refund.checked }); close(); toast('Spotkanie odwołane – usunięte też z Kalendarza Google'); onChange?.(); }
     catch (e) { fail(e); ev.target.disabled = false; }
   } }, 'Odwołaj spotkanie')]);
 }

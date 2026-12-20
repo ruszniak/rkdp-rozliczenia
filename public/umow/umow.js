@@ -8,7 +8,8 @@
   var API = SB + '/functions/v1/spotkania', PAY_API = SB + '/functions/v1/platnosci';
   var APP = 'https://app.ruszniak.io', TERMS = APP + '/umow/regulamin/', PRIVACY = APP + '/umow/prywatnosc/';
   var q = new URLSearchParams(location.search);
-  // dwie wersje: /umow/ – rezerwacja bez płatności (okienka na m2tax.pl i rkdp.pl), /umow2/ – z ceną i płatnością online (Przelewy24)
+  // /umow/ – okienko na m2tax.pl (bez płatności) i rkdp.pl (płatne konsultacje: płatność całości z góry – imoje, konto RKDP);
+  // /umow2/ – z ceną i płatnością online dobrowolną
   var PAYMODE = /^\/umow2(\/|$)/.test(location.pathname);
   if (!PAYMODE && (q.get('zaplac') || q.get('platnosc'))) { location.replace('/umow2/' + location.search); return; }
   var EMBED = q.get('embed') === '1';
@@ -56,7 +57,25 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.error) throw new Error(j.error || 'Błąd połączenia – spróbuj ponownie.'); return j; }); });
   }
   // cena rodzaju spotkania (brutto) – zależy od strony, z której klient się umawia
-  function priceOf(t) { return PAYMODE ? Number(CHANNEL === 'm2tax' ? t.price_m2tax : t.price_rkdp) || 0 : 0; }
+  function upfront(t) { return !!(cfg && cfg.pay_upfront && CHANNEL === 'rkdp' && Number(t.price_rkdp) > 0); }
+  function priceOf(t) { return upfront(t) ? Number(t.price_rkdp) : PAYMODE ? Number(CHANNEL === 'm2tax' ? t.price_m2tax : t.price_rkdp) || 0 : 0; }
+  var SELLER = 'RKDP spółka doradztwa podatkowego sp. z o.o., ul. Czereśniowa 28d, 55-010 Ozorzyce, NIP 8992871126';
+  // zasady odwołania opłaconej konsultacji (te same w regulaminie i na serwerze)
+  var RULES = 'Odwołanie najpóźniej 24 godziny przed spotkaniem – pełny zwrot wpłaty. Później możesz tylko zmienić termin (najpóźniej 15 minut przed), bez zwrotu. Nieobecność na spotkaniu – wpłata przepada.';
+  // przejście do płatności imoje (w okienku na stronie – w całym oknie przeglądarki)
+  // w okienku na rkdp.pl strona sama przechodzi do płatności (wiadomość rkdp-umow-pay); zapasowo przycisk otwierający płatność w całym oknie
+  function goPay(token) {
+    return payApi('pay', { token: token, accept: true }).then(function (r) {
+      if (inFrame) {
+        window.parent.postMessage({ type: 'rkdp-umow-pay', url: r.url }, '*');
+        render(card(4, h('div', { class: 'um-body' }, h('div', { class: 'um-panel done' }, h('h2', null, 'Przechodzimy do płatności'),
+          h('p', { class: 'hint' }, 'Jeśli strona płatności nie otworzyła się sama, kliknij przycisk.'),
+          h('div', { class: 'acts' }, h('a', { class: 'btn', href: r.url, target: '_top', rel: 'noopener' }, 'Przejdź do płatności'))))));
+        return;
+      }
+      location.href = r.url;
+    });
+  }
   var zl = function (n) { return Number(n).toLocaleString('pl-PL', { maximumFractionDigits: 2 }) + ' zł'; };
   function api(action, body) {
     return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },  // „prosty” POST – bez dodatkowego zapytania CORS przed każdym wywołaniem
@@ -235,13 +254,19 @@
       if (st.type.ask_address && form.address.trim().length < 6) return render(card(3, stepData('Podaj adres, pod którym ma się odbyć spotkanie.')));
       if (!form.consent) return render(card(3, stepData('Zaznacz zgodę na przetwarzanie danych.')));
       if (price > 0 && !form.terms) return render(card(3, stepData('Zaakceptuj regulamin konsultacji.')));
-      var b = root.querySelector('.um-next'); if (b) { b.disabled = true; b.querySelector('.l').textContent = 'Rezerwuję…'; }
+      var b = root.querySelector('.um-next'); if (b) { b.disabled = true; b.querySelector('.l').textContent = upfront(st.type) ? 'Przechodzę do płatności…' : 'Rezerwuję…'; }
       var topic = [form.topics.length ? 'Temat: ' + form.topics.join(', ') : '', form.topic.trim()].filter(Boolean).join('\n');
       api('book', { type_id: st.type.id, advisor: st.adv, only: ONLY || undefined, address: st.type.ask_address ? form.address : undefined, start: st.slot.start, name: form.name, email: form.email, phone: form.phone, nip: form.nip, topic: topic, consent: true, platnosc: PAYMODE, terms: price > 0 && form.terms, hp: hp.value, ms: Date.now() - openedAt, channel: CHANNEL })
         .then(function (r) {
           if (r.meeting) r.meeting._terms = form.terms;
           // sygnał dla strony osadzającej (pomiar konwersji Google Ads na rkdp.pl / m2tax.pl) – bez danych osobowych
           if (inFrame) window.parent.postMessage({ type: 'rkdp-umow-booked', rodzaj: st.type.name, kwota: price || 0 }, '*');
+          if (r.pay_required) {
+            // termin zablokowany na czas płatności – od razu do imoje; gdyby się nie udało, przycisk „Zapłać” na stronie rezerwacji
+            render(card(4, h('div', { class: 'um-body' }, h('div', { class: 'um-panel done' }, h('h2', null, 'Przechodzimy do płatności'), h('p', { class: 'hint' }, 'Za chwilę otworzy się bezpieczna strona płatności imoje (ING Bank Śląski).')))));
+            goPay(r.meeting.token).catch(function () { render(card(4, pendingView(r.meeting))); toTop(); });
+            return;
+          }
           render(card(4, done(r.meeting, r.mailed))); toTop();
         })
         .catch(function (e) {
@@ -261,17 +286,18 @@
         inp('nip', 'NIP firmy (opcjonalnie)', 'text', 'off', 'jeśli spotkanie dotyczy firmy'),
         hp,
         price > 0 ? h('div', { class: 'cost' }, h('b', null, 'Koszt konsultacji: ' + zl(price) + ' brutto'),
-          h('span', null, 'Możesz zapłacić online od razu po umówieniu (BLIK, szybki przelew, karta) albo po spotkaniu – płatność z góry nie jest obowiązkowa.')) : null,
+          upfront(st.type) ? h('span', null, 'Płatność online przy rezerwacji – BLIK, szybki przelew albo karta. Termin czeka na Ciebie ' + (cfg.hold_min || 20) + ' minut, spotkanie potwierdzimy po wpłacie. ' + RULES)
+            : h('span', null, 'Możesz zapłacić online od razu po umówieniu (BLIK, szybki przelew, karta) albo po spotkaniu – płatność z góry nie jest obowiązkowa.')) : null,
         h('label', { class: 'consent' }, h('input', { type: 'checkbox', checked: form.consent, onchange: function (e) { form.consent = e.target.checked; } }), h('span', null,
           'Zgadzam się na przetwarzanie moich danych w celu umówienia i przeprowadzenia spotkania. Administratorem danych jest kancelaria doradcy podatkowego, z którym odbędzie się spotkanie (RKDP spółka doradztwa podatkowego sp. z o.o. albo M2 TAX Doradcy Podatkowi). Dane nie są wykorzystywane do marketingu. ', h('a', { href: PRIVACY, target: '_blank', rel: 'noopener' }, 'Polityka prywatności'))),
         price > 0 ? h('label', { class: 'consent' }, h('input', { type: 'checkbox', checked: form.terms, onchange: function (e) { form.terms = e.target.checked; } }), h('span', null,
           'Akceptuję ', h('a', { href: TERMS, target: '_blank', rel: 'noopener' }, 'Regulamin konsultacji'), ' i ', h('a', { href: PRIVACY, target: '_blank', rel: 'noopener' }, 'Politykę prywatności'),
-          '. Usługodawcą jest M2 TAX Doradcy Podatkowi Otręba Ruszniak sp. p. (NIP 8993058189). Proszę o wykonanie usługi przed upływem 14 dni na odstąpienie od umowy i przyjmuję do wiadomości, że po jej pełnym wykonaniu utracę prawo odstąpienia.')) : null));
+          '. Usługodawcą jest ' + SELLER + '. Proszę o wykonanie usługi przed upływem 14 dni na odstąpienie od umowy i przyjmuję do wiadomości, że po jej pełnym wykonaniu utracę prawo odstąpienia.')) : null));
     return h('div', { class: 'um-body' },
       termStrip(),
       err ? h('p', { class: 'err', role: 'alert' }, err) : null,
       f,
-      navBar({ on: function () { render(card(2, stepTerm())); toTop(); } }, { label: 'Umów spotkanie', submit: true, form: 'um-form' }));
+      navBar({ on: function () { render(card(2, stepTerm())); toTop(); } }, { label: upfront(st.type) ? 'Zapłać ' + zl(price) + ' i umów' : 'Umów spotkanie', submit: true, form: 'um-form' }));
   }
   function alertBox(msg) { var p = h('p', { class: 'err', role: 'alert', style: 'margin:0 0 14px' }, msg); var c = root.querySelector('.um-body'); if (c) c.prepend(p); }
 
@@ -292,6 +318,14 @@
       h('div', { class: 'acts' }, h('a', { class: 'btn', href: gcalLink(m), target: '_blank', rel: 'noopener' }, 'Dodaj do Kalendarza Google'),
         EMBED ? h('button', { class: 'btn out', type: 'button', onclick: close }, 'Zamknij') : null)));
   }
+  // rezerwacja czekająca na wpłatę (np. płatność przerwana) – przycisk do płatności i czas do zwolnienia terminu
+  function pendingView(m) {
+    var left = Math.max(0, Math.round((Date.parse(m.pay_until) - Date.now()) / 60000));
+    return h('div', { class: 'um-body' }, h('div', { class: 'um-panel done' },
+      h('h2', null, 'Rezerwacja czeka na płatność'),
+      h('p', { class: 'hint' }, left > 0 ? 'Termin trzymamy dla Ciebie jeszcze ok. ' + left + ' min. Spotkanie potwierdzimy e-mailem zaraz po wpłacie.' : 'Czas na płatność minął – umów spotkanie ponownie.'),
+      details(m), left > 0 ? payBox(m, false) : h('div', { class: 'acts' }, h('a', { class: 'btn', href: '/umow/' + (EMBED ? '?embed=1&zrodlo=' + CHANNEL : '') }, 'Umów nowy termin'))));
+  }
   function details(m) {
     return h('div', { class: 'kv' },
       h('span', null, 'Termin'), h('b', null, fullWhen(m.start, m.end)),
@@ -310,51 +344,69 @@
       });
   }
   function showManage(m, days) {
-    var cancelled = m.status === 'cancelled';
+    if (m.pending) { render(card(0, pendingView(m))); if (RETURNED) waitPaid(); return; }
+    var cancelled = m.status === 'cancelled', expired = cancelled && /nieopłacona|wygasła|przed płatnością/i.test(m.cancel_reason || '');
+    var paid = m.paid && !m.refunded;
     var body = h('div', { class: 'um-body' }, h('div', { class: 'um-panel done' },
-      cancelled ? h('h2', null, 'Spotkanie odwołane') : h('h2', null, 'Szczegóły spotkania'),
+      expired ? h('h2', null, 'Rezerwacja wygasła') : cancelled ? h('h2', null, 'Spotkanie odwołane') : RETURNED && paid ? [h('div', { class: 'ok', html: ICON.ok }), h('h2', null, 'Płatność przyjęta – spotkanie potwierdzone')] : h('h2', null, 'Szczegóły spotkania'),
+      expired ? h('p', { class: 'hint' }, 'Płatność nie została dokończona, więc termin się zwolnił. Możesz umówić spotkanie ponownie.') : null,
+      RETURNED && paid && !cancelled ? h('p', { class: 'hint' }, 'Potwierdzenie z linkiem do spotkania wysłaliśmy na Twój e-mail.') : null,
       details(m),
+      cancelled && m.refunded ? h('p', { class: 'hint' }, 'Wpłatę zwracamy tą samą metodą płatności – zwykle w ciągu kilku dni roboczych.') : null,
       !cancelled && m.price > 0 && !m.paid ? payBox(m, false) : null,
+      !cancelled && paid ? h('p', { class: 'hint' }, RULES) : null,
       cancelled ? h('div', { class: 'acts' }, h('a', { class: 'btn', href: location.pathname + (EMBED ? '?embed=1' : '') }, 'Umów nowy termin'))
-        : m.can_change ? h('div', { class: 'acts' },
-          days ? h('button', { class: 'btn', type: 'button', onclick: function () { pickNew(m, days); } }, 'Zmień termin') : null,
-          h('button', { class: 'btn ghost', type: 'button', onclick: function () { askCancel(m); } }, 'Odwołaj spotkanie'))
-          : h('p', { class: 'hint' }, 'Zmiana terminu jest możliwa najpóźniej 2 godziny przed spotkaniem. Zadzwoń: 883 643 565.')));
+        : m.can_change || m.can_cancel ? h('div', { class: 'acts' },
+          days && m.can_change ? h('button', { class: 'btn', type: 'button', onclick: function () { pickNew(m, days); } }, 'Zmień termin') : null,
+          m.can_cancel ? h('button', { class: 'btn ghost', type: 'button', onclick: function () { askCancel(m); } }, 'Odwołaj spotkanie') : null)
+          : h('p', { class: 'hint' }, 'Zmiana terminu jest możliwa najpóźniej ' + (paid ? (m.change_min || 15) + ' minut' : '2 godziny') + ' przed spotkaniem. Zadzwoń: 883 643 565.')));
     render(card(0, body));
   }
-  // ---------- płatność online (dobrowolna) – Przelewy24, konto M2 TAX ----------
+  // powrót z płatności: imoje potwierdza wpłatę zwykle w kilka–kilkanaście sekund – odświeżamy stan
+  var waiting = false;
+  function waitPaid() {
+    if (waiting) return; waiting = true;
+    var n = 0, tick = function () {
+      payApi('info', { token: TOKEN }).then(function (i) {
+        if (i.paid) { waiting = false; return manage(); }
+        if (++n < 40 && (i.pending || i.waiting)) setTimeout(tick, 3000); else waiting = false;
+      }).catch(function () { waiting = false; });
+    };
+    setTimeout(tick, 2000);
+  }
+  // ---------- płatność online – imoje (ING Bank Śląski), konto RKDP ----------
   function payBox(m, afterBooking) {
     var box = h('div', { class: 'pay' }, h('p', { class: 'hint' }, 'Sprawdzam płatność…'));
     payApi('info', { token: m.token || TOKEN }).then(function (i) {
       box.innerHTML = '';
       if (i.paid) return add(box, h('p', { class: 'paid' }, 'Konsultacja opłacona – dziękujemy!'));
-      if (i.pending && RETURNED) return add(box, h('p', { class: 'hint' }, 'Płatność jest potwierdzana przez Przelewy24 – to zwykle kilkanaście sekund. Odśwież stronę za chwilę.'));
-      if (!i.can_pay) return add(box, h('p', { class: 'hint' }, 'Koszt konsultacji: ' + zl(i.amount) + '. Płatność online jest chwilowo niedostępna – zapłacisz po spotkaniu.'));
+      if (i.waiting && RETURNED) { waitPaid(); return add(box, h('p', { class: 'hint' }, 'Czekamy na potwierdzenie płatności z imoje – to zwykle kilkanaście sekund. Strona odświeży się sama.')); }
+      if (!i.can_pay) return add(box, h('p', { class: 'hint' }, 'Koszt konsultacji: ' + zl(i.amount) + '. Płatność online jest chwilowo niedostępna – zadzwoń: 883 643 565.'));
       var ok = !!m._terms, chk = h('input', { type: 'checkbox', checked: ok, onchange: function (e) { ok = e.target.checked; } });
       var btn = h('button', { class: 'btn', type: 'button', onclick: function () {
         if (!ok) return alertBox('Zaakceptuj regulamin, aby przejść do płatności.');
-        btn.disabled = true; btn.textContent = 'Łączę z Przelewy24…';
-        payApi('pay', { token: m.token || TOKEN, accept: true }).then(function (r) {
-          try { (window.top || window).location.href = r.url; } catch (e) { window.open(r.url, '_blank'); }
-        }).catch(function (e) { btn.disabled = false; btn.textContent = 'Zapłać ' + zl(i.amount); alertBox(e.message); });
+        btn.disabled = true; btn.textContent = 'Łączę z imoje…';
+        goPay(m.token || TOKEN).catch(function (e) { btn.disabled = false; btn.textContent = 'Zapłać ' + zl(i.amount); alertBox(e.message); });
       } }, 'Zapłać ' + zl(i.amount));
       add(box, [
         h('b', { class: 'pay-h' }, (afterBooking ? 'Chcesz zapłacić od razu? ' : '') + 'Koszt konsultacji: ' + zl(i.amount)),
-        h('p', { class: 'hint', style: 'margin:4px 0 10px' }, 'BLIK, szybki przelew albo karta. ' + (afterBooking ? 'Możesz też zapłacić później – link jest w e-mailu.' : 'Płatność nie jest obowiązkowa przed spotkaniem.')),
+        h('p', { class: 'hint', style: 'margin:4px 0 10px' }, 'BLIK, szybki przelew albo karta. ' + (i.pending ? RULES : afterBooking ? 'Możesz też zapłacić później – link jest w e-mailu.' : 'Płatność nie jest obowiązkowa przed spotkaniem.')),
         h('label', { class: 'consent', style: 'text-align:left' }, chk, h('span', null, 'Akceptuję ', h('a', { href: i.terms, target: '_blank', rel: 'noopener' }, 'Regulamin konsultacji'), ' i ', h('a', { href: i.privacy, target: '_blank', rel: 'noopener' }, 'Politykę prywatności'), '. Sprzedawca: ' + i.seller + '. Płatności obsługuje ' + i.operator + '.')),
-        btn,
-        h('div', { class: 'pay-logos' }, h('img', { src: '/umow/img/p24-metody.png', alt: 'Płatności obsługuje Przelewy24: BLIK, karty, przelewy' }))]);
+        btn]);
     }).catch(function (e) { box.innerHTML = ''; add(box, h('p', { class: 'hint' }, e.message)); });
     return box;
   }
 
   function askCancel(m) {
     var reason = h('textarea', { class: 'reason', placeholder: 'Powód (opcjonalnie)' });
+    var paid = m.paid && !m.refunded, noRefund = paid && !m.refund_ok;
     var btn = h('button', { class: 'btn danger', type: 'button', onclick: function () {
       btn.disabled = true;
-      api('cancel', { token: TOKEN, reason: reason.value }).then(function (r) { showManage(r.meeting, null); }).catch(function (e) { btn.disabled = false; alertBox(e.message); });
-    } }, 'Tak, odwołaj spotkanie');
-    render(card(0, h('div', { class: 'um-body' }, h('div', { class: 'um-panel done' }, h('h2', null, 'Odwołać spotkanie?'), details(m), reason,
+      api('cancel', { token: TOKEN, reason: reason.value, no_refund: noRefund || undefined }).then(function (r) { showManage(r.meeting, null); }).catch(function (e) { btn.disabled = false; alertBox(e.message); });
+    } }, noRefund ? 'Odwołaj bez zwrotu' : 'Tak, odwołaj spotkanie');
+    var info = !paid ? null : m.refund_ok ? h('p', { class: 'hint' }, 'Do spotkania zostało ponad 24 godziny – zwrócimy całą wpłatę (' + zl(m.price) + ') tą samą metodą płatności.')
+      : h('p', { class: 'err' }, 'Do spotkania zostało mniej niż 24 godziny – zgodnie z regulaminem wpłata nie podlega zwrotowi. Zamiast odwoływać, możesz bezpłatnie zmienić termin.');
+    render(card(0, h('div', { class: 'um-body' }, h('div', { class: 'um-panel done' }, h('h2', null, 'Odwołać spotkanie?'), details(m), info, reason,
       h('div', { class: 'acts', style: 'margin-top:14px' }, h('button', { class: 'btn out', type: 'button', onclick: function () { showManage(m, null); manage(); } }, 'Wróć'), btn)))));
   }
   function pickNew(m, days) {
