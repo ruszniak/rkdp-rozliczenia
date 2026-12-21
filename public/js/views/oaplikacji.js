@@ -96,6 +96,7 @@ export const RODO = [
 // historia zmian – od pierwszej wersji (najnowsze na górze)
 const NEWS = [
   ['2.15', '20 grudnia 2026', [
+    'Informacja do klientów: można wysłać samą grafikę (np. kartkę z życzeniami) bez wpisywania treści – temat wiadomości trafia wtedy do opisu obrazka.',
     'Płatne konsultacje umawiane przez rkdp.pl i m2tax.pl są opłacane z góry online (imoje, konto RKDP) – spotkanie potwierdza się i trafia do kalendarza dopiero po wpłacie; nieopłacona rezerwacja zwalnia termin po 20 minutach.',
     'Zasady dla klienta: odwołanie najpóźniej 24 godziny przed – automatyczny zwrot; później tylko zmiana terminu (do 15 minut przed), bez zwrotu; nieobecność – wpłata przepada.',
     'Szczegóły spotkania: stan płatności (opłacone, czeka na płatność, zwrócone) i link do płatności dla klienta. Przy odwołaniu opłaconego spotkania – opcja „Zwróć klientowi wpłatę”.',

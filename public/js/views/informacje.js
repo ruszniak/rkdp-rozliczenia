@@ -142,7 +142,7 @@ export async function renderInformacje(main) {
     if (data?.error) throw new Error(data.error);
     return data;
   };
-  const valid = () => { if (!subj.value.trim()) { toast('Wpisz temat', true); subj.focus(); return false; } if (mode === 'html' ? !rich : !body.value.trim()) { toast(mode === 'html' ? 'Wklej gotowy mail albo wybierz plik .html' : 'Wklej treść', true); return false; } return true; };
+  const valid = () => { if (!subj.value.trim()) { toast('Wpisz temat', true); subj.focus(); return false; } if (mode === 'html' ? !rich : (!body.value.trim() && !imgs.length)) { toast(mode === 'html' ? 'Wklej gotowy mail albo wybierz plik .html' : 'Wpisz treść albo dodaj zdjęcie lub grafikę', true); return false; } return true; };
   async function test(btn) {
     if (!valid()) return;
     btn.disabled = true;

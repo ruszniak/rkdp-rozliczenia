@@ -120,7 +120,7 @@ async function mailImages(body: any, rich: string) {
     if (buf.length > 8 * 1024 * 1024) throw new Error('Zdjęcie jest większe niż 8 MB.');
     const cid = `z${++n}@rdp`, type = data.type || 'image/jpeg';
     att.push({ filename: p.split('/')[1], content: buf, contentType: type, cid });
-    tags.push(`<div style="margin:14px 0 0;"><img src="cid:${cid}" alt="" style="display:block;max-width:100%;height:auto;border:0;"></div>`);
+    tags.push(`<div style="margin:${tags.length || String(body.body || '').trim() ? 14 : 0}px 0 0;"><img src="cid:${cid}" alt="${escH(String(body.subject || '').slice(0, 200))}" style="display:block;max-width:100%;height:auto;border:0;"></div>`);
   }
   return { att, html, imgHtml: tags.join('') };
 }
@@ -132,13 +132,13 @@ async function broadcast(sb: any, body: any, cfg: { sub: string; from: string },
   const rich = imgs.html;
   const richStore = rich0 ? rich0.replace(/src\s*=\s*(["'])data:image\/[^"']+\1/gi, 'src=""').slice(0, 400000) : '';
   const text0 = rich ? htmlToText(rich.replace(/<(style|head|title)[\s\S]*?<\/\1>/gi, '')).replace(/\n{3,}/g, '\n\n').trim().slice(0, 20000) : String(body.body || '').slice(0, 20000);
-  if (!subject || !text0.trim()) return json({ error: 'Pusty temat lub treść' }, 400);
+  if (!subject || (!text0.trim() && !imgs.imgHtml)) return json({ error: 'Pusty temat lub treść' }, 400);
   const { data: me } = await admin.from('team_members').select('full_name, job_title, email').eq('id', memberId).single();
   const sig = body.signature === false ? { sigHtml: '', text: '' } : await signatureOf(me, cfg);
-  const text = text0 + (sig.text ? '\n' + sig.text : '');
+  const text = (text0.trim() ? text0 : subject + (imgs.imgHtml ? '\n\n(grafika w treści wiadomości)' : '')) + (sig.text ? '\n' + sig.text : '');
   const sigBlock = sig.sigHtml ? '<br><br>' + sig.sigHtml : sig.text ? '<br>' + bodyHtml(sig.text) : '';
   const html = rich ? (/<\/body>/i.test(rich) ? rich.replace(/<\/body>/i, `<div style="max-width:640px;margin:0 auto;padding:0 16px;">${sigBlock}</div></body>`) : rich + sigBlock)
-    : `${bodyHtml(text0)}${imgs.imgHtml}${sigBlock}`;
+    : `${text0.trim() ? bodyHtml(text0) : ''}${imgs.imgHtml}${sigBlock}`;
   const groups = String(body.groups || '').slice(0, 300) || null;
   if (body.test) {
     const to = String(me?.email || '');
