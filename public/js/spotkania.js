@@ -857,7 +857,19 @@ async function zasady(box) {
     const { error } = await sb.from('booking_settings').update(row).eq('id', 1);
     if (error) return fail(error); toast('Zapisano');
   } }, 'Zapisz') : h('p', { class: 'hint' }, 'Zasady zmienia administrator.'));
-  put(box, card);
+  const pay = h('section', { class: 'card section' },
+    h('h2', { style: { marginTop: 0 } }, 'Płatności online (ING Pay)'),
+    h('p', { class: 'small muted' }, 'Płatne konsultacje z rkdp.pl (cena „RKDP” w rodzaju spotkania > 0 zł) klient opłaca z góry przez ING Pay; po wpłacie spotkanie potwierdza się samo. Działa, gdy w Supabase są sekrety IMOJE_MERCHANT_ID, IMOJE_SERVICE_ID, IMOJE_SERVICE_KEY i IMOJE_TOKEN (panel ING Pay → Sklepy → Szczegóły → Dane do integracji).'));
+  if (admin) {
+    const out = h('p', { class: 'small' });
+    pay.append(h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: async e => {
+      e.currentTarget.disabled = true; out.textContent = 'Sprawdzam…';
+      const { data, error } = await sb.functions.invoke('platnosci', { body: { action: 'test' } });
+      e.target.disabled = false;
+      out.textContent = error ? 'Nie udało się sprawdzić: ' + (error.message || error) : data?.ok ? `Połączenie z ING Pay działa${data.sandbox ? ' (środowisko testowe – sandbox)' : ' (produkcja)'}.` : 'Brak połączenia: ' + (data?.error || data?.reason || 'nieznany błąd');
+    } }, 'Sprawdź połączenie z ING Pay'), out);
+  }
+  put(box, card, pay);
 }
 
 // ---------- okienko na stronę ----------
