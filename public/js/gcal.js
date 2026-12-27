@@ -179,7 +179,7 @@ export function gcalAgendaCard({ days = 7 } = {}) {
         h('div', { class: 'gc-dl' }, label(k)),
         h('div', { class: 'gc-evs' }, ...es.map(e => h(e.app || !cur ? 'a' : 'div', { class: 'gc-ev', 'data-s': e.allDay ? '' : e.start, 'data-e': e.allDay ? '' : (e.end || ''), ...(e.app ? { href: e.app, title: 'Otwórz spotkanie w aplikacji', onclick: ev => { if (ev.target.closest('.gc-meet')) return; ev.preventDefault(); import('./spotkania.js').then(m => m.openMeeting(e.appId)); } } : cur ? {} : { href: e.link || '#', target: '_blank', rel: 'noopener', title: 'Otwórz w Kalendarzu Google' }) },
           h('span', { class: 'gc-t' }, e.allDay ? 'cały dzień' : HM.format(new Date(e.start))),
-          h('span', { class: 'gc-n' }, e.title, h('em', { class: 'gc-st' }), e.location ? h('small', {}, e.location) : null),
+          h('span', { class: 'gc-n' }, e.title, h('em', { class: 'gc-st' }), e.location && !/^https?:\/\/(meet\.google\.com|[\w.-]*zoom\.us|teams\.microsoft\.com)\//i.test(e.location.trim()) ? h('small', {}, e.location) : null),
           e.meet ? h('a', { class: 'gc-meet', href: e.meet, target: '_blank', rel: 'noopener', onclick: ev => ev.stopPropagation() }, 'Meet') : null)))))
         : [h('p', { class: 'hint', style: { padding: '6px 0' } }, 'Brak wydarzeń w najbliższych dniach.')])));
       markNow(listBox);

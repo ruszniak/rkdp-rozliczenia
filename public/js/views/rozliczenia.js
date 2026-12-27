@@ -607,7 +607,7 @@ export async function renderRozliczenia(main, params) {
         h('span', { class: 'muted small' }, t.inactiveOnly ? `${t.all.length} · nie liczą się do podsumowań`
           : `rozliczeni ${settled} z ${act.length}` + (act.length !== t.all.length ? ` · ${t.all.length - act.length} zawieszonych/zakończonych poza podsumowaniem` : '')),
         collapsible ? h('button', { class: 'btn btn-ghost btn-sm', onclick: () => { prefs.showInactive = !open; savePrefs(prefs); renderBody(); } }, open ? 'Zwiń' : 'Pokaż') : null));
-      if (open) out.push(t.rows.length ? tableFor(area, t) : emptyBox());
+      if (open) out.push(t.rows.length ? tableFor(area, t) : entries.length ? h('p', { class: 'small muted', style: { margin: '2px 4px 18px' } }, 'W tej grupie nikt nie pasuje do filtrów.') : emptyBox());
     }
     body.replaceChildren(...out);
     renderTiles(); renderTabs(); if (views) drawViews();
