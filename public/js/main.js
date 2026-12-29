@@ -420,18 +420,18 @@ function layout(active) {
       h('span', { class: 'bk-who' }, h('b', {}, me.full_name), h('small', {}, me.job_title || (mod === 'm2' ? 'M2 TAX' : 'RKDP'))),
       svg(chev, 'bk-chev'));
     const search = h('button', { type: 'button', class: 'bk-search', onclick: () => openCmdk() });
-    search.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Szukaj klienta, sprawy, dokumentu…</span><kbd>' + (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl') + ' K</kbd>';
+    search.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Szukaj…</span><kbd>' + (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl') + ' K</kbd>';
     const out = h('button', { type: 'button', class: 'bk-out', onclick: logout }, svg(TAB_ICONS.logout, 'bk-out-ico'), 'Wyloguj');
     return h('header', { class: 'bk-top' },
       h('div', { class: 'bk-r1' },
         h('a', { href: M.home, class: 'bk-logo' }, h('img', { src: LIGHT_LOGO(M.logo), alt: M.alt })),
-        search,
+        nav,
         h('div', { class: 'bk-right' },
+          search,
           jpkOnly ? null : timerPillEl(),
           !jpkOnly && hasModule('rozliczenia') && mod === 'rkdp' ? unreadBadgeEl() : null,
           !(me.attendance || me.role === 'admin' || me.attendance_scope) ? null : (() => { const i = h('a', { href: '#/obecnosc', class: 'bk-ic' + (active.endsWith('obecnosc') ? ' on' : ''), 'aria-label': 'Lista obecności', 'data-tip': 'Lista obecności' }); i.innerHTML = TAB_ICONS['m2:spotkania']; return i; })(),
-          meBtn, out)),
-      nav);
+          meBtn, out)));
   })() : null;
   const header = h('header', { class: 'site-header' },
     h('div', { class: 'wrap nav' },

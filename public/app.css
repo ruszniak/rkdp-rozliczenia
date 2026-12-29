@@ -4216,7 +4216,7 @@ html.nav-bank .side-nav,html.nav-bank:not(#_) body .site-header{display:none!imp
 html.nav-bank .bk-top{display:block;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:60}
 html.nav-bank:not(#_) main.wrap,html.nav-bank:not(#_) .foot.wrap{margin-left:auto!important;margin-right:auto!important;max-width:1440px;padding-left:clamp(20px,3.5vw,56px)!important;padding-right:clamp(20px,3.5vw,56px)!important}
 html.nav-bank.wide:not(#_) main.wrap,html.nav-bank.wide:not(#_) .foot.wrap{max-width:none}
-html.nav-bank:not([data-theme="dark"]):not(#_) body{background:linear-gradient(100deg,#C9DBF8 0%,#DCE8FB 40%,#EDF3FC 70%,#F2F5FA 100%) left 124px/100% 330px no-repeat,#F2F5FA!important}
+html.nav-bank:not([data-theme="dark"]):not(#_) body{background:linear-gradient(100deg,#C9DBF8 0%,#DCE8FB 40%,#EDF3FC 70%,#F2F5FA 100%) left 68px/100% 330px no-repeat,#F2F5FA!important}
 .bk-r1,.bk-nav{max-width:1440px;margin:0 auto;padding-left:clamp(20px,3.5vw,56px);padding-right:clamp(20px,3.5vw,56px)}
 html.wide .bk-r1,html.wide .bk-nav{max-width:none}
 .bk-r1{display:flex;align-items:center;gap:clamp(16px,3vw,40px);padding-top:12px;padding-bottom:4px}
@@ -4303,7 +4303,7 @@ html[data-theme="dark"]:not(#_) .bk-tile{color:#F1F2F8!important}
 html[data-theme="dark"]:not(#_) .bk-top{background:#0E0F22!important;border-bottom-color:#22243A!important}
 html[data-theme="dark"]:not(#_) .bk-panel{background:#1A1B29!important;border-color:#2A2C3D!important}
 html[data-theme="dark"]:not(#_) .bk-out{background:transparent!important;border-color:#3A3D55!important;color:#F1F2F8!important}
-@media (min-width:821px){html[data-theme="dark"].nav-bank:not(#_) body{background:linear-gradient(180deg,#22258F 0%,#151760 140px,#0B0C2A 300px,#08080F 440px) left 124px/100% 440px no-repeat,#08080F!important}}
+@media (min-width:821px){html[data-theme="dark"].nav-bank:not(#_) body{background:linear-gradient(180deg,#22258F 0%,#151760 140px,#0B0C2A 300px,#08080F 440px) left 68px/100% 440px no-repeat,#08080F!important}}
 @media (min-width:821px){html[data-theme="dark"]:not(#_) .bk-ni.on,html[data-theme="dark"]:not(#_) .bk-dd.on>.bk-ni{color:#8DB2FA}html[data-theme="dark"]:not(#_) .bk-ni.on::after,html[data-theme="dark"]:not(#_) .bk-dd.on>.bk-ni::after{background:#6C9BF6}}
 
 /* ===== Telefon: nagłówek jak w aplikacji bankowej (awatar + nazwa ekranu + szukaj) i pełny dolny pasek z podpisami ===== */
@@ -4381,3 +4381,22 @@ html[data-theme="dark"]:not(#_) .gc-agenda .gc-day{border-top-color:#2A2C3D}
  html[data-theme="dark"] .bk-pt small{color:#8DB2FA}
  html[data-theme="dark"].nav-bank:not(#_) .bk-pico{color:#9295AA!important}
 }
+
+/* menu poziome w jednym pasku z logo, wyszukiwarką i osobą */
+@media (min-width:821px){
+ html.nav-bank:not(#_) .bk-r1{padding-top:0;padding-bottom:0;height:68px;gap:clamp(16px,2.4vw,36px)}
+ html.nav-bank:not(#_) .bk-r1>.bk-nav{max-width:none;margin:0;padding:0;align-self:stretch;gap:clamp(14px,2.2vw,34px);min-width:0}
+ html.nav-bank:not(#_) .bk-r1 .bk-ni{height:68px;font-size:16px}
+ html.nav-bank:not(#_) .bk-right{gap:10px}
+ html.nav-bank:not(#_) .bk-search{flex:0 1 220px;min-width:44px;height:42px}
+ html.nav-bank:not(#_) .bk-av{width:40px!important;height:40px!important}
+}
+@media (min-width:821px) and (max-width:1380px){
+ html.nav-bank:not(#_) .bk-who,html.nav-bank:not(#_) .bk-chev{display:none}
+ html.nav-bank:not(#_) .bk-search{flex:0 0 44px;width:44px;padding:0;justify-content:center}
+ html.nav-bank:not(#_) .bk-search span,html.nav-bank:not(#_) .bk-search kbd{display:none}
+}
+@media (min-width:821px) and (max-width:1100px){
+ html.nav-bank:not(#_) .bk-out{width:42px;padding:0;justify-content:center;font-size:0;gap:0}
+}
+@media (min-width:821px) and (max-width:1560px){html.nav-bank:not(#_) .bk-who,html.nav-bank:not(#_) .bk-chev{display:none}}
