@@ -200,6 +200,13 @@ const SIDE_GROUPS = [
 ];
 const SIDE_BOTTOM = ['pomoc', 'zainstaluj', 'oaplikacji'];
 const SIDE_SHORT = { dane: 'Braki w danych', bledy: 'Dziennik błędów', 'm2:zadania': 'Zadania', zainstaluj: 'Aplikacja na telefon', spotkania: 'Spotkania', 'm2:dokumenty': 'Pisma procesowe', sprawozdania: 'Dokumenty', 'm2:czas': 'Czas pracy', informacje: 'Informacje do klientów', terminy: 'Kalendarz obowiązków', raport: 'Raport miesięczny', koszty: 'Koszt księgowych', zespol: 'Zespół i ustawienia' };
+const SIDE_DESC = {
+  rozliczenia: 'Kratki miesiąca: VAT, PIT, ZUS, płace', klienci: 'Karty klientów, umowy, dane i notatki', 'm2:klienci': 'Klienci doradztwa M2 TAX', 'm2:sprawy': 'Sprawy, terminy i pełnomocnictwa',
+  'm2:zadania': 'Zadania zespołu i to, co czeka na Ciebie', spotkania: 'Kalendarz, rezerwacje i grafik przyjęć', rozmowy: 'Wątki o klientach i wzmianki',
+  sprawozdania: 'JPK, sprawozdania, wzory, kalkulator', 'm2:dokumenty': 'Wzory pism na papierze firmowym', 'm2:zlecenia': 'Zlecenia i umowy z klientami', 'm2:oferty': 'Oferty M2 TAX', oferty: 'Oferty dla nowych klientów', informacje: 'E-mail zbiorczy do klientów',
+  terminy: 'Terminy deklaracji i obowiązków', rok: 'Zamknięcie roku u klientów', aml: 'Weryfikacja klientów i ryzyko', dane: 'Braki w danych klientów',
+  urlopy: 'Wnioski urlopowe', 'm2:czas': 'Czas pracy i rentowność', raport: 'Podsumowanie miesiąca', koszty: 'Koszt pracy księgowych', zespol: 'Osoby, uprawnienia i ustawienia', bledy: 'Błędy zgłoszone przez aplikację',
+};
 const w8 = fn => setTimeout(fn, 40);
 let navCfgOpen = null;
 // menu po lewej na komputerze – domyślnie włączone; tryby: 'open' (rozwinięte), 'mini' (same ikony), 'auto' (ikony, rozwija się po najechaniu)
@@ -224,7 +231,7 @@ try {
 } catch {}
 applySide();
 function moreMenu(items, active) {
-  lastMore = items.filter(x => x[2] !== 'navcfg' && x[2] !== 'sidenav');
+  lastMore = items.filter(x => x[2] !== 'navcfg' && x[2] !== 'sidenav' && x[2] !== 'banknav');
   const ico = h('span', { class: 'tab-ico', 'aria-hidden': 'true' }); ico.innerHTML = TAB_ICONS.more;
   const on = items.some(x => x[2] === active) || /wiecej$/.test(active);
   const item = ([href, label, key]) => {
@@ -232,6 +239,7 @@ function moreMenu(items, active) {
     if (key === 'logout') return h('a', { href: '#/', role: 'menuitem', class: 'mm-logout', onclick: (e) => { e.preventDefault(); menu.hidden = true; logout(); } }, i, label);
     if (key === 'navcfg') return h('a', { href: '#', role: 'menuitem', class: 'mm-cfg', onclick: (e) => { e.preventDefault(); menu.hidden = true; navCfgOpen?.(); } }, i, label);
     if (key === 'sidenav') return h('a', { href: '#', role: 'menuitem', class: 'mm-cfg desk-only', onclick: (e) => { e.preventDefault(); menu.hidden = true; setSideNav(true); } }, i, label);
+    if (key === 'banknav') return h('a', { href: '#', role: 'menuitem', class: 'mm-cfg desk-only', onclick: (e) => { e.preventDefault(); menu.hidden = true; setNavLayout('bank'); } }, i, label);
     return h('a', { href, role: 'menuitem', class: key === active ? 'on' : null, onclick: () => { menu.hidden = true; } }, i, label);
   };
   const menu = h('div', { class: 'more-menu', role: 'menu', hidden: true }, ...items.map(item));
@@ -336,9 +344,9 @@ function layout(active) {
     const autoSw = h('button', { type: 'button', class: 'sn-item sn-opt', role: 'switch', 'aria-checked': String(sideMode() === 'auto'), title: 'Menu zwinięte do ikon – rozwija się po najechaniu myszką',
       onclick: () => { const on = sideMode() !== 'auto'; setSideMode(on ? 'auto' : 'open'); autoSw.setAttribute('aria-checked', String(on)); autoSw.blur(); } },
       h('span', { class: 'sn-ico sn-sw', 'aria-hidden': 'true' }), h('span', { class: 'sn-l' }, 'Zwijaj automatycznie'));
-    const topBtn = h('button', { type: 'button', class: 'sn-item sn-opt', title: 'Wróć do menu w pasku u góry', onclick: () => setSideNav(false) },
+    const topBtn = h('button', { type: 'button', class: 'sn-item sn-opt', title: 'Nowy układ – biały pasek z menu poziomym', onclick: () => setNavLayout('bank') },
       (() => { const i = h('span', { class: 'sn-ico', 'aria-hidden': 'true' }); i.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>'; return i; })(),
-      h('span', { class: 'sn-l' }, 'Menu u góry'));
+      h('span', { class: 'sn-l' }, 'Menu poziome (nowe)'));
     mini.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
     return h('aside', { class: 'side-nav', 'aria-label': 'Menu' },
       h('div', { class: 'sn-top' }, h('a', { href: M.home, class: 'sn-logo' }, h('img', { src: LIGHT_LOGO(M.logo), alt: M.alt })), mini),
@@ -385,10 +393,13 @@ function layout(active) {
         if (open) { w.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); setTimeout(() => document.addEventListener('click', function off(ev) { if (!w.contains(ev.target)) closeAll(); document.removeEventListener('click', off); }), 0); }
       } }, g);
       btn.insertAdjacentHTML('beforeend', chev);
-      const panel = h('div', { class: 'bk-panel' + (its.length > 3 ? ' two' : '') }, ...its.map(x => {
+      // panel na całą szerokość (jak w bankowości): kolumny – ikona, nazwa i krótki opis
+      const panel = h('div', { class: 'bk-panel' }, h('div', { class: 'bk-pin' }, ...its.map(x => {
         const i = svg(TAB_ICONS[x[2]] || TAB_ICONS.default, 'bk-pico');
-        return h('a', { href: x[0], class: 'bk-pi' + (active === x[2] ? ' on' : ''), 'data-k': x[2], onclick: () => closeAll() }, i, h('span', {}, SIDE_SHORT[x[2]] || x[1].split(/ – | \(/)[0]));
-      }));
+        const d = SIDE_DESC[x[2]] || (x[1].match(/ – (.+)$| \((.+)\)$/) || []).slice(1).find(Boolean) || '';
+        return h('a', { href: x[0], class: 'bk-pi' + (active === x[2] ? ' on' : ''), 'data-k': x[2], onclick: () => closeAll() }, i,
+          h('span', { class: 'bk-pt' }, h('b', {}, SIDE_SHORT[x[2]] || x[1].split(/ – | \(/)[0]), d ? h('small', {}, d) : null));
+      })));
       w.append(btn, panel);
       return w;
     }
@@ -433,7 +444,7 @@ function layout(active) {
       h('nav', { class: 'nav-links' },
         ...M.tabs.map(link),
         ...pinned.map(x => { const a = link([x[0], x[1].split(/ – | \(| i |, /)[0], x[2]]); a.classList.add('nav-pin'); a.title = x[1]; return a; }),
-        moreAll.length ? moreMenu([...moreAll.filter(x => !pinned.includes(x)), ...(jpkOnly ? [] : [['#', 'Dostosuj pasek…', 'navcfg'], ['#', 'Menu po lewej stronie', 'sidenav']])], active) : null),
+        moreAll.length ? moreMenu([...moreAll.filter(x => !pinned.includes(x)), ...(jpkOnly ? [] : [['#', 'Nowy układ – menu poziome', 'banknav'], ['#', 'Dostosuj pasek…', 'navcfg'], ['#', 'Menu po lewej stronie', 'sidenav']])], active) : null),
       h('div', { class: 'nav-user' },
         jpkOnly ? null : timerPillEl(),
         (() => { const b = h('button', { type: 'button', class: 'hdr-search', onclick: () => openCmdk(), 'aria-label': 'Szukaj (Ctrl K)', 'data-tip': 'Szukaj klienta, sprawy, zgłoszenia, narzędzia' });

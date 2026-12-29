@@ -4360,3 +4360,24 @@ html[data-theme="dark"]:not(#_) .gc-agenda .gc-day{border-top-color:#2A2C3D}
  html:not([data-theme="dark"]):not(#_) body .site-header{background:linear-gradient(100deg,#C9DBF8 0%,#DCE8FB 45%,#EDF3FC 100%)!important}
  html[data-theme="dark"]:not(#_) body .site-header{background:linear-gradient(180deg,#2B2FA6 0%,#2629A0 100%)!important}
 }
+
+/* menu poziome: rozwinięcie na całą szerokość, jak w bankowości internetowej */
+@media (min-width:821px){
+ html.nav-bank:not(#_) .bk-dd{position:static}
+ html.nav-bank:not(#_) .bk-panel{position:absolute;left:0;right:0;top:100%;margin:0;min-width:0!important;padding:0;border:0;border-radius:0;background:#F7F8FB;border-bottom:1px solid var(--line);box-shadow:0 18px 30px -24px rgba(20,33,61,.35);grid-template-columns:none}
+ html.nav-bank:not(#_) .bk-dd.open .bk-panel{display:block}
+ .bk-pin{max-width:1440px;margin:0 auto;padding:26px clamp(20px,3.5vw,56px) 30px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 28px}
+ html.wide .bk-pin{max-width:none}
+ html.nav-bank:not(#_) .bk-pi{align-items:flex-start;gap:14px;padding:12px 10px;border-radius:12px;background:none}
+ html.nav-bank:not(#_) .bk-pi:hover,html.nav-bank:not(#_) .bk-pi.on{background:#fff}
+ html.nav-bank:not(#_) .bk-pico{width:auto;height:auto;background:none!important;color:#8592A8!important;padding-top:2px}
+ html.nav-bank:not(#_) .bk-pico svg{width:22px;height:22px}
+ .bk-pt{display:grid;gap:4px;min-width:0}
+ .bk-pt b{font-weight:500;font-size:17px;color:var(--ink)}
+ .bk-pt small{font-size:14.5px;color:#0F3B82;line-height:1.35}
+ html.nav-bank:not(#_) .bk-pi .sn-cnt{margin-left:6px;align-self:center}
+ html[data-theme="dark"].nav-bank:not(#_) .bk-panel{background:#12131F!important;border-bottom-color:#22243A}
+ html[data-theme="dark"].nav-bank:not(#_) .bk-pi:hover,html[data-theme="dark"].nav-bank:not(#_) .bk-pi.on{background:#1A1B29!important}
+ html[data-theme="dark"] .bk-pt small{color:#8DB2FA}
+ html[data-theme="dark"].nav-bank:not(#_) .bk-pico{color:#9295AA!important}
+}
