@@ -96,6 +96,7 @@ export const RODO = [
 // historia zmian – od pierwszej wersji (najnowsze na górze)
 const NEWS = [
   ['2.16', '29 grudnia 2026', [
+    'Bezpłatne spotkanie ze strony (rkdp.pl, m2tax.pl, link) trwa teraz 15 minut zamiast 20.',
     'Szata bliżej bankowości internetowej: neutralne szare tło z błękitnym pasem u góry, płaskie białe karty, nowa okrągła czcionka, zakładki z podkreśleniem (np. Moje / Cały zespół / Zakończone) i nowa stopka z linkami Co nowego, Pomoc i Kontakt.',
     'Komputer: menu (Pulpit, Praca, Dokumenty, Terminy i kontrola, Zarządzanie) jest w jednym pasku z logo, wyszukiwarką i Twoim profilem – więcej miejsca na treść.',
     'Menu poziome: rozwinięcie grupy zajmuje całą szerokość – przy każdym miejscu ikona, nazwa i krótki opis. W dawnym pasku u góry (Więcej) i w menu po lewej jest teraz przycisk powrotu do nowego układu („Nowy układ – menu poziome”).',

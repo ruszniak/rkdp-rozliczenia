@@ -68,7 +68,7 @@ body.th-m2tax .um-x{border-radius:6px}
 .um-next .c{width:44px;height:44px;border-radius:50%;background:var(--on-dark);color:var(--acc);display:inline-flex;align-items:center;justify-content:center;flex:none;transition:transform .15s}
 .um-next:not(:disabled):hover{background:var(--acc-d)}
 .um-next:not(:disabled):hover .c{transform:translateX(3px)}
-/* m2tax.pl: prostokątny złoty przycisk ze strzałką w tekście (jak „Umów bezpłatne 20 minut →”) */
+/* m2tax.pl: prostokątny złoty przycisk ze strzałką w tekście (jak „Umów bezpłatne 15 minut →”) */
 body.th-m2tax .um-next{padding:0 24px;gap:10px;background:var(--gold);color:var(--dark);font:700 15px/1 var(--head);letter-spacing:.01em}
 body.th-m2tax .um-next .c{width:auto;height:auto;background:none;color:inherit;border-radius:0}
 body.th-m2tax .um-next:not(:disabled):hover{background:#C9A676}
