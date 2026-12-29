@@ -1,7 +1,7 @@
 /* Rezerwacja spotkań /umow/ i /umow2/ – cztery kroki (rodzaj · termin · dane · gotowe), w języku stron:
    th-rkdp – okienko na rkdp.pl (Plus Jakarta Sans 800, krem i złoto, brązowe pigułki),
    th-m2tax – okienko na m2tax.pl (Montserrat 800 + Source Sans 3, grafit i złoto, prostokątne przyciski, etykiety maszynowe),
-   th-link – link bezpośredni (styl dokumentów kancelarii: Lora, brąz). */
+   th-link – link bezpośredni (od XII 2026 jasna szata aplikacji rdp.app: Outfit, granat, szare tło – blok na końcu pliku). */
 @font-face{font-family:"Lora";src:url(/fonts/pdf/Lora-SemiBold.woff) format("woff");font-weight:500 700;font-display:swap}
 :root{
   --bg:#F8F5F0;--card:#FFFFFF;--ink:#1D1A16;--muted:#5E564C;--faint:#9A9184;--line:#E6DED2;--field:#F8F5F0;
@@ -301,3 +301,51 @@ body.embed .cost{margin-top:10px;padding:8px 12px}
 body.embed .done h2{font-size:26px}
 body.embed .done .ok{width:54px;height:54px;margin-bottom:10px}
 body.embed .kv{margin:12px 0;padding:12px 16px}
+
+/* ===== XII 2026: rezerwacja pod linkiem (th-link) w jasnej szacie aplikacji rdp.app – szare tło, błękitny pas, białe karty, granat, Outfit ===== */
+@font-face{font-family:'RdpBank';src:url('/fonts/outfit/outfit-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:swap;unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'RdpBank';src:url('/fonts/outfit/outfit-latin-ext-400-normal.woff2') format('woff2');font-weight:400;font-display:swap;unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'RdpBank';src:url('/fonts/outfit/outfit-latin-500-normal.woff2') format('woff2');font-weight:500;font-display:swap;unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'RdpBank';src:url('/fonts/outfit/outfit-latin-ext-500-normal.woff2') format('woff2');font-weight:500;font-display:swap;unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'RdpBank';src:url('/fonts/outfit/outfit-latin-600-normal.woff2') format('woff2');font-weight:600;font-display:swap;unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'RdpBank';src:url('/fonts/outfit/outfit-latin-ext-600-normal.woff2') format('woff2');font-weight:600;font-display:swap;unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF}
+
+body.th-link{--bg:#F2F2F2;--card:#fff;--ink:#1A1A1A;--muted:#6B6B6B;--faint:#9A9A9A;--line:#E6E6E6;--field:#F5F5F5;
+  --acc:#0F3B82;--acc-d:#0A2C63;--soft:#EEF3FB;--gold:#BFD4F7;--dark:#0F3B82;--on-dark:#fff;--dark-muted:rgba(255,255,255,.78);--dark-line:rgba(255,255,255,.3);
+  --head:'RdpBank',system-ui,sans-serif;--head-w:400;--head-ls:-.015em;--body:'RdpBank',system-ui,-apple-system,'Segoe UI',sans-serif;--label:var(--body);
+  --r:22px;--rs:12px;--btn-r:8px;--ok:#2E7D4F;--shadow:none}
+html:has(body.th-link),body.th-link{background:#F2F2F2}
+body.th-link .um-top{background:linear-gradient(to bottom,rgba(242,242,242,0) 0,rgba(242,242,242,0) 65%,#F2F2F2 100%),linear-gradient(90deg,#C7DAF7 0,#C7DAF7 19%,#D5E2F8 19%,#D5E2F8 59%,#E4ECF9 59%,#E4ECF9 100%);color:var(--ink);border-top:1px solid #E6E6E6}
+body.th-link .um-hero h1{color:#1A1A1A;font-weight:400}
+body.th-link .um-hero h1 em,body.th-link .um-hero h1 .dot{color:#0F3B82}
+body.th-link .um-eyebrow{color:#0F3B82;text-transform:none;letter-spacing:0;font-size:14px;font-weight:500}
+body.th-link .um-pts{color:#4D4D4D}
+body.th-link .um-pts li::before{background:#0F3B82}
+body.th-link .um-x{border-color:#CFCFCF;color:#1A1A1A;background:#fff}
+body.th-link .um-x:hover{border-color:#0F3B82;color:#0F3B82}
+body.th-link .um-steps li{color:#6B6B6B}
+body.th-link .um-steps li.on,body.th-link .um-steps li.ok{color:#1A1A1A}
+body.th-link .um-steps li.on .n,body.th-link .um-steps li.ok .n{color:#0F3B82}
+body.th-link .um-steps::before{background:rgba(15,59,130,.15)}
+body.th-link .um-steps::after{background:#0F3B82}
+body.th-link .um-panel{border:0;box-shadow:none}
+body.th-link .um-panel.dark{background:#fff;color:var(--ink);border-color:transparent}
+body.th-link .um-panel.dark .sub,body.th-link .um-panel.dark .muted,body.th-link .um-panel.dark .hint{color:#6B6B6B}
+body.th-link .pick b{color:#0F3B82}
+body.th-link .slot{border:1px solid #D4D4D4;color:#1A1A1A;border-radius:8px;background:#fff}
+body.th-link .slot:hover{border-color:#0F3B82;color:#0F3B82}
+body.th-link .slot.sel,body.th-link .slot.sel:hover{background:#0F3B82;border-color:#0F3B82;color:#fff}
+body.th-link .typ.on .ic{background:rgba(255,255,255,.16);color:#fff}
+body.th-link .typ.on .big{color:#fff}
+body.th-link .typ .chk{background:#fff;color:#0F3B82}
+body.th-link .dor.on .av.any{background:#BFD4F7;color:#0F3B82}
+body.th-link .cal button.sel,body.th-link .cal button.ok.sel{background:#0F3B82;color:#fff}
+body.th-link .cal button.sel::after{background:#fff}
+body.th-link .um-next{border-radius:8px;font-weight:500}
+body.th-link .um-next .c{border-radius:6px}
+body.th-link .btn{border-radius:8px}
+body.th-link h2,body.th-link h3{font-weight:500}
+body.th-link .um-steps li .n{color:#9A9A9A}
+body.th-link .um-next:disabled,body.th-link .um-next[disabled]{background:#C9D3E2;color:#fff;opacity:1}
+body.th-link .lbl{text-transform:none;letter-spacing:0;font-size:14px;font-weight:500;color:#4D4D4D}
+body.th-link .dor{border-radius:12px}
