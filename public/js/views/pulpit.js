@@ -318,9 +318,9 @@ export async function renderPulpit(main, params) {
     h('div', { class: 'page-head pl-hero' },
       h('div', {}, h('p', { class: 'eyebrow' }, new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })), title,
         h('p', { class: 'sub' }, `Bieżący miesiąc rozliczeniowy: ${periodLabel(period).toLowerCase()}.`))),
-    shortcutsCard(() => renderPulpit(main, params)),
-    h('div', { class: 'pl-grid' },
-      h('aside', { class: 'pl-side' }, gcalAgendaCard()),
+    // u góry: małe „Na skróty” i duży kalendarz obok; zadania zespołu i reszta pulpitu – pod spodem na całą szerokość
+    h('div', { class: 'pl-top' }, shortcutsCard(() => renderPulpit(main, params)), gcalAgendaCard()),
+    h('div', { class: 'pl-grid pl-full' },
       h('div', { class: 'pl-main' }, ...[
     ...teamBlocks({ zl }),
     dzis,
