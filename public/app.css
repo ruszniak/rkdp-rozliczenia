@@ -4252,9 +4252,6 @@ html.wide .bk-r1,html.wide .bk-nav{max-width:none}
 .bk-pico svg{width:18px;height:18px}
 .bk-pi .sn-cnt{margin-left:auto;font-size:12px;font-weight:600;padding:1px 8px;border-radius:10px;background:#E6EEFB;color:var(--bronze)}
 .bk-pi .sn-cnt.hot{background:#D7263D;color:#fff}
-html.nav-bank .pl-grid{grid-template-columns:minmax(300px,380px) minmax(0,1fr)!important;grid-template-areas:none!important}
-html.nav-bank .pl-side{grid-column:1!important;grid-row:1!important;position:static!important}
-html.nav-bank .pl-main{grid-column:2!important;grid-row:1!important}
 html.nav-bank .page-head{padding-top:28px}
 :root[data-theme="dark"] .bk-search{background:rgba(255,255,255,.06);color:#9AA1AC}
 :root[data-theme="dark"] .bk-search kbd{background:rgba(255,255,255,.1);color:#9AA1AC}
@@ -4400,3 +4397,11 @@ html[data-theme="dark"]:not(#_) .gc-agenda .gc-day{border-top-color:#2A2C3D}
  html.nav-bank:not(#_) .bk-out{width:42px;padding:0;justify-content:center;font-size:0;gap:0}
 }
 @media (min-width:821px){html.nav-bank:not(#_) .bk-who,html.nav-bank:not(#_) .bk-chev{display:none}}
+
+/* Pulpit: „Na skróty” jako pas kafelków nad zadaniami i kalendarzem (kalendarz zostaje po prawej) */
+.bk-short{display:flex;align-items:center;gap:24px;margin:4px 0 22px;padding:16px 22px}
+.bk-short h2{margin:0!important;flex:none;font-size:18px!important;min-width:110px}
+.bk-tiles{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.bk-tile{grid-auto-flow:row}
+.bk-tile>span{width:54px;height:54px;border-radius:15px}
+@media (max-width:1100px){.bk-short{flex-direction:column;align-items:stretch;gap:14px}.bk-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
