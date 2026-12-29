@@ -300,7 +300,6 @@ export async function openMeeting(id, onChange) {
   const body = h('div', { class: 'sp-detail' },
     cancelled ? h('p', { class: 'sp-warn' }, 'Spotkanie odwołane' + (m.cancel_reason ? ` – ${m.cancel_reason}` : '')) : null,
     !cancelled && !m.private ? noShowBox(m, s, () => { onChange?.(); openMeeting(m.id, onChange); }) : null,
-    PAYMENTS && !m.private && canNotes() ? payStaffBox(m, () => { onChange?.(); openMeeting(m.id, onChange); }) : null,
     row('Termin', m.all_day ? (isoDay(s) === isoDay(new Date(e - 1)) ? `${dayLabel(isoDay(s))} – cały dzień` : `${dayLabel(isoDay(s))} – ${dayLabel(isoDay(new Date(e - 1)))} (całe dni)`) : `${dayLabel(isoDay(s))}, ${hm(m.start_at)}–${hm(m.end_at)}`),
     row('Rodzaj', m.private ? 'Prywatne / wewnętrzne' : (t?.name || m.title)),
     m.private && m.mode === 'office' && !m.place ? null : row('Forma', m.mode === 'meet' ? (m.meet_url ? h('a', { href: m.meet_url, target: '_blank', rel: 'noopener' }, 'Google Meet – dołącz') : 'Google Meet') : m.mode === 'office' ? [m.place || 'Stacjonarnie', t?.map_url ? h('a', { href: t.map_url, target: '_blank', rel: 'noopener', style: { marginLeft: '8px' } }, 'mapa') : null] : 'Telefon'),
@@ -308,11 +307,12 @@ export async function openMeeting(id, onChange) {
     row('NIP', m.client_nip || null),
     !m.private && !m.client_id && !m.m2_client_id && (canEditClients() || hasModule('doradztwo')) && m.client_name
       ? h('div', { class: 'sp-kv' }, h('span', {}, ''), h('div', {}, h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => newClientFromMeeting(m, () => openMeeting(m.id, onChange)) }, icon('plus'), 'Załóż klienta z tego spotkania'))) : null,
-    row('Kontakt', [m.client_email ? h('a', { href: `mailto:${m.client_email}` }, m.client_email) : null, m.client_phone ? h('a', { href: `tel:${m.client_phone.replace(/\s/g, '')}`, style: { marginLeft: '10px' } }, m.client_phone) : null].filter(Boolean)),
-    row('Temat', m.topic),
+    row('Kontakt', (m.client_email || m.client_phone) ? h('div', { class: 'sp-contact' }, m.client_phone ? h('a', { href: `tel:${m.client_phone.replace(/\s/g, '')}` }, m.client_phone) : null, m.client_email ? h('a', { href: `mailto:${m.client_email}` }, m.client_email) : null) : null),
+    row('Temat', m.topic ? h('div', { class: 'sp-topic' }, m.topic.replace(/^\s*temat\s*:\s*/i, '')) : null),
     row('Kto', h('div', { class: 'sp-chips' }, ...mm.map(memberById).filter(Boolean).map(p => h('span', { class: 'sp-chip sp-chip-p on' }, avaChip(p), firstName(p.full_name))))),
     row('Skąd', m.source === 'www' ? `Klient umówił się sam – ${CHANNEL[m.channel] || 'przez stronę'}` : `Umówione w aplikacji${m.created_by ? ' – ' + (memberById(m.created_by)?.full_name || '') : ''}`),
-    !m.private && m.client_email ? row('Klient wie', m.notify_client ? 'tak – dostał e-mail z potwierdzeniem (i dostanie przypomnienie)' : 'nie wysyłano e-maila') : null);
+    !m.private && m.client_email ? row('Potwierdzenie', m.notify_client ? 'Klient dostał e-mail z potwierdzeniem i dostanie przypomnienie' : 'Nie wysyłano e-maila do klienta') : null,
+    PAYMENTS && !m.private && canNotes() ? payStaffBox(m, () => { onChange?.(); openMeeting(m.id, onChange); }) : null);
   if (canNotes()) body.append(notesBox(m));
   modal(m.private ? (m.title || 'Spotkanie') : `Spotkanie – ${m.client_name || t?.name || ''}`, body, close => cancelled || e < new Date() ? [h('button', { class: 'btn btn-primary btn-sm', onclick: close }, 'Zamknij')] : [
     h('button', { class: 'btn btn-ghost btn-sm', style: { color: 'var(--danger,#B3261E)' }, onclick: () => { close(); cancelDialog(m, onChange); } }, 'Odwołaj'),
@@ -329,7 +329,7 @@ function payStaffBox(m, refresh) {
   if (m.paid_at) return h('div', { class: 'sp-pay paid' }, h('b', {}, `✓ Opłacone online – ${money0(m.price)}`),
     h('small', {}, `imoje · ${when(m.paid_at)}`));
   if (m.status === 'pending') return h('div', { class: 'sp-pay' }, h('b', {}, 'Rezerwacja czeka na płatność'), h('small', {}, `klient płaci teraz online · termin trzymany do ${hm(m.pay_until)}`));
-  const amount = h('input', { class: 'input', type: 'number', min: 1, step: '0.01', style: { maxWidth: '110px' } }); amount.value = Number(m.price) > 0 ? Number(m.price) : '';
+  const amount = h('input', { class: 'input', type: 'number', inputmode: 'decimal', min: 1, step: '0.01', placeholder: 'kwota', 'aria-label': 'Kwota do zapłaty' }); amount.value = Number(m.price) > 0 ? Number(m.price) : '';
   const act = async (send, btn) => {
     if (!(Number(amount.value) > 0)) return toast('Podaj kwotę do zapłaty', true);
     btn.disabled = true;
@@ -341,12 +341,12 @@ function payStaffBox(m, refresh) {
     btn.disabled = false;
   };
   return h('div', { class: 'sp-pay' },
-    h('div', { class: 'sp-pay-h' }, h('b', {}, 'Płatność za konsultację'), h('small', {}, Number(m.price) > 0 ? `nieopłacone · ${money0(m.price)}` : 'bez ceny (bezpłatne)')),
+    h('div', { class: 'sp-pay-h' }, h('b', {}, 'Płatność za konsultację'), h('small', {}, Number(m.price) > 0 ? `nieopłacone · ${money0(m.price)}` : 'opcjonalnie – np. po spotkaniu')),
     h('div', { class: 'sp-pay-row' },
       h('label', { class: 'sp-pay-amt' }, amount, ' zł'),
       h('button', { class: 'btn btn-primary btn-sm', type: 'button', disabled: !m.client_email, title: m.client_email ? '' : 'Brak e-maila klienta', onclick: e => act(true, e.currentTarget) }, 'Wyślij link do płatności'),
       h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: e => act(false, e.currentTarget) }, 'Kopiuj link')),
-    h('small', { class: 'muted' }, 'Klient zapłaci BLIK-iem, przelewem albo kartą (imoje, konto RKDP). Po wpłacie spotkanie samo oznaczy się jako opłacone.'));
+    h('small', { class: 'muted' }, 'Klient zapłaci BLIK-iem, przelewem albo kartą. Po wpłacie spotkanie oznaczy się jako opłacone.'));
 }
 
 // ---- klient nie przyszedł i nie odwołał: oznaczenie po rozpoczęciu spotkania + ostrzeżenie o wcześniejszych nieobecnościach ----

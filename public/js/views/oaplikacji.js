@@ -96,6 +96,7 @@ export const RODO = [
 // historia zmian – od pierwszej wersji (najnowsze na górze)
 const NEWS = [
   ['2.16', '29 grudnia 2026', [
+    'Szczegóły spotkania na telefonie: nic już nie wychodzi poza ekran, etykieta jest nad wartością, telefon i e-mail klienta w osobnych liniach, temat bez powtórzonego „Temat:”. Płatność za konsultację przeniesiona na dół okna.',
     'Dokumenty i narzędzia → nowa instrukcja dla klientów „Zawieszenie spółki jawnej (KRS)”: warunki, wniosek o zmianę w PRS krok po kroku ze zrzutami ekranu, ZUS i podatki w okresie zawieszenia, wznowienie. Klient sam generuje na stronie uchwałę wspólników o zawieszeniu, oświadczenie o niezatrudnianiu pracowników i uchwałę o wznowieniu (PDF albo Word).',
   ]],
   ['2.15', '20 grudnia 2026', [
