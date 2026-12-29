@@ -3,8 +3,8 @@ import { h } from '../ui.js';
 import { state } from '../store.js';
 import { TERMS_VERSION } from '../regulamin.js';
 
-export const APP_VERSION = '2.15';
-export const APP_DATE = '2026-12-20';
+export const APP_VERSION = '2.16';
+export const APP_DATE = '2026-12-29';
 const DOCS_DATE = '2 listopada 2026 r.';
 
 const OWNER = 'RKDP spółka doradztwa podatkowego sp. z o.o. z siedzibą w Ozorzycach (ul. Czereśniowa 28d, 55-010 Ozorzyce), KRS 0000812185, NIP 8992871126, REGON 384812329';
@@ -95,6 +95,9 @@ export const RODO = [
 
 // historia zmian – od pierwszej wersji (najnowsze na górze)
 const NEWS = [
+  ['2.16', '29 grudnia 2026', [
+    'Dokumenty i narzędzia → nowa instrukcja dla klientów „Zawieszenie spółki jawnej (KRS)”: warunki, wniosek o zmianę w PRS krok po kroku ze zrzutami ekranu, ZUS i podatki w okresie zawieszenia, wznowienie. Klient sam generuje na stronie uchwałę wspólników o zawieszeniu, oświadczenie o niezatrudnianiu pracowników i uchwałę o wznowieniu (PDF albo Word).',
+  ]],
   ['2.15', '20 grudnia 2026', [
     'Drobne poprawki: Pulpit → Kalendarz nie powtarza już długiego linku do Meet (jest przycisk „Meet”); w Rozliczeniach pusta grupa przy filtrze to jedna linijka zamiast dużej pustej karty.',
     'Informacja do klientów: można wysłać samą grafikę (np. kartkę z życzeniami) bez wpisywania treści – temat wiadomości trafia wtedy do opisu obrazka.',

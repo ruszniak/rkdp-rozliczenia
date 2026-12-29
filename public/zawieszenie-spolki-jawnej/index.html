@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zawieszenie spółki jawnej w KRS – instrukcja krok po kroku</title>
+<meta name="description" content="Jak zawiesić działalność spółki jawnej w KRS przez Portal Rejestrów Sądowych: warunki, uchwała wspólników, oświadczenie o niezatrudnianiu pracowników, wniosek o zmianę, ZUS i podatki w okresie zawieszenia. Generator dokumentów.">
+<link rel="icon" href="/favicon-v7.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/umow/doc.css">
+<link rel="stylesheet" href="/sprawozdanie/sprawozdanie.css">
+<style>
+figure{margin:18px 0 26px}
+figure img{display:block;max-width:100%;width:auto;height:auto;border:1px solid #ddd6cc;border-radius:4px}
+figcaption{font-size:14px;color:#6b6258;margin-top:8px}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding:0 0 0 42px;margin:0 0 12px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border:1px solid #7A5A37;border-radius:50%;color:#7A5A37;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.form-map{border:1px solid #ddd6cc;border-radius:4px;background:#faf8f5;padding:14px 18px;margin:14px 0 22px}
+.form-map dt{font-weight:600;margin:10px 0 2px}
+.form-map dt:first-child{margin-top:0}
+.form-map dd{margin:0 0 4px;color:#3b352e}
+.gen .prow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:end;padding:0 0 10px;border-bottom:1px solid var(--line)}
+.gen .prow label{margin:0}
+.gen .prow .x{min-height:44px;border:1px solid var(--line-2);background:#fff;border-radius:6px;padding:0 12px;cursor:pointer;font:inherit;color:var(--muted)}
+.gen .acts{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0}
+.protokol .place{text-align:right;margin-bottom:26px;text-indent:0}
+.protokol h3{text-transform:uppercase;letter-spacing:0}
+.protokol .sigs{margin-top:44px;display:flex;flex-direction:column;align-items:flex-end;gap:34px}
+.protokol .sigs div{text-align:center;font-size:13.5px;min-width:260px}
+.protokol .sigs .line{display:block;border-top:1px dotted #555;margin-bottom:4px}
+@media (max-width:640px){.gen .prow{grid-template-columns:1fr 1fr}.gen .prow label:first-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header><div class="in"><span class="brand"><img src="/logo-rdp.svg" alt="rdp.app" width="32" height="32"><span>Zawieszenie spółki jawnej</span></span><span class="appname">rdp.app</span></div></header>
+<main>
+<h1>Zawieszenie działalności spółki jawnej w KRS</h1>
+<p class="meta">Instrukcja dla klientów · aktualna na grudzień 2026 r.</p>
+
+<div class="box">
+<p>Spółkę jawną zawiesza się wnioskiem do <strong>Krajowego Rejestru Sądowego</strong>, składanym wyłącznie elektronicznie w Portalu Rejestrów Sądowych (<a href="https://prs.ms.gov.pl" target="_blank" rel="noopener">prs.ms.gov.pl</a>). Wniosek jest <strong>bezpłatny</strong>. Potrzebne są dwa dokumenty – uchwała wspólników i oświadczenie o niezatrudnianiu pracowników – które <a href="#dokumenty">wygenerujesz na tej stronie</a>. Całość zajmuje zwykle około godziny.</p>
+<p>Zrzuty ekranu pochodzą z oficjalnych instrukcji Portalu Rejestrów Sądowych (Ministerstwo Sprawiedliwości). Część z nich pokazuje przykładowe dane innych wniosków – układ ekranów jest ten sam.</p>
+</div>
+
+<h2>Kiedy spółka jawna może zawiesić działalność</h2>
+<ul>
+<li><strong>Spółka nie zatrudnia pracowników</strong> – na umowę o pracę, powołanie, wybór, mianowanie ani umowę spółdzielczą o pracę. Wyjątek: pracownicy wyłącznie na urlopie macierzyńskim, ojcowskim, rodzicielskim lub wychowawczym. Najpierw zakończ umowy i wyrejestruj pracowników z ZUS.</li>
+<li><strong>Okres zawieszenia: od 30 dni do 24 miesięcy.</strong> Po upływie wskazanego okresu sąd sam wpisze wznowienie.</li>
+<li><strong>Bez daty wstecznej.</strong> Zawieszenie zaczyna się najwcześniej w dniu złożenia wniosku – jeśli ma biec od 1. dnia miesiąca, złóż wniosek najpóźniej tego dnia, najlepiej kilka dni wcześniej.</li>
+<li><strong>Zgoda wspólników.</strong> Zawieszenie wykracza poza zwykłe sprawy spółki, dlatego uchwałę podejmują wszyscy wspólnicy jednomyślnie – chyba że umowa spółki stanowi inaczej (art. 43 Kodeksu spółek handlowych).</li>
+</ul>
+
+<div class="tbl"><table>
+<tr><th>Opłata</th><th>Kwota</th></tr>
+<tr><td>Opłata sądowa od wniosku o wpis informacji o zawieszeniu</td><td>0 zł – zwolnienie ustawowe</td></tr>
+<tr><td>Ogłoszenie w Monitorze Sądowym i Gospodarczym</td><td>0 zł</td></tr>
+</table></div>
+
+<h2>Co musisz mieć przed startem</h2>
+<ul>
+<li>Numer KRS spółki.</li>
+<li><strong>Uchwałę wspólników o zawieszeniu</strong> i <strong>oświadczenie o niezatrudnianiu pracowników</strong> – podpisane (patrz krok 1).</li>
+<li>Osoba składająca wniosek: <strong>profil zaufany</strong>, <strong>e-dowód</strong> (podpis osobisty) albo <strong>kwalifikowany podpis elektroniczny</strong> oraz konto w PRS.</li>
+<li>Jeśli spółkę reprezentują łącznie co najmniej dwie osoby – każda z nich musi podpisać wniosek elektronicznie.</li>
+</ul>
+
+<h2>Krok 1. Przygotuj uchwałę i oświadczenie</h2>
+<p>Skorzystaj z <a href="#dokumenty">generatora na dole strony</a>: wpisz firmę spółki, numer KRS, wspólników i daty – dokumenty utworzą się same. Pobierz je jako PDF lub do Worda.</p>
+<ul>
+<li><strong>Uchwała wspólników o zawieszeniu</strong> – podpisują wszyscy wspólnicy.</li>
+<li><strong>Oświadczenie o niezatrudnianiu pracowników</strong> – podpisują wspólnicy reprezentujący spółkę.</li>
+</ul>
+<p>Do wniosku dołączasz je jako pliki PDF. Najprościej podpisać je elektronicznie (profil zaufany, e-dowód lub podpis kwalifikowany). Można też podpisać odręcznie, zeskanować – wtedy osoba składająca wniosek podpisuje skan elektronicznie w PRS.</p>
+
+<h2>Krok 2. Zaloguj się do Portalu Rejestrów Sądowych</h2>
+<p>Wejdź na <a href="https://prs.ms.gov.pl" target="_blank" rel="noopener">prs.ms.gov.pl</a> i zaloguj się (przy pierwszym wejściu – załóż konto, trwa to kilka minut).</p>
+<figure><img src="img/01-prs-start.jpg" alt="Strona główna Portalu Rejestrów Sądowych" loading="lazy"><figcaption>Strona główna Portalu Rejestrów Sądowych – przycisk logowania w prawym górnym rogu.</figcaption></figure>
+<figure><img src="img/02-logowanie.jpg" alt="Logowanie profilem zaufanym" loading="lazy"><figcaption>Logowanie przez login.gov.pl – profil zaufany, e-dowód lub bankowość elektroniczna.</figcaption></figure>
+
+<h2>Krok 3. Otwórz wniosek o zmianę</h2>
+<ol class="steps">
+<li>Wybierz kafelek <strong>Krajowy Rejestr Sądowy</strong>, a następnie <strong>e-formularze KRS</strong>.</li>
+<li>W sekcji „Złóż wniosek lub pismo” kliknij <strong>Wnioski o zmianę</strong> i <strong>Przejdź do wniosku</strong>.</li>
+<li>Wpisz <strong>numer KRS</strong> spółki – dane spółki wczytają się automatycznie.</li>
+</ol>
+<figure><img src="img/03-wnioski-o-zmiane.jpg" alt="e-formularze KRS – Wnioski o zmianę" loading="lazy"><figcaption>e-formularze KRS → „Wnioski o zmianę”.</figcaption></figure>
+
+<h2>Krok 4. Wypełnij formularz</h2>
+<p>Formularz ma kilka zakładek – przechodzisz między nimi strzałkami u góry. Dla zawieszenia wypełniasz tylko to, co poniżej:</p>
+<dl class="form-map">
+<dt>Wnioskodawca</dt><dd>Twoje dane jako osoby składającej wniosek w imieniu spółki (wspólnik uprawniony do reprezentacji).</dd>
+<dt>Sąd</dt><dd>Wybierz sąd rejonowy właściwy dla siedziby spółki – wydział gospodarczy KRS (np. dla Wrocławia: Sąd Rejonowy dla Wrocławia-Fabrycznej we Wrocławiu, VI Wydział Gospodarczy KRS).</dd>
+<dt>Zakres informacji objętych zmianą</dt><dd>Zaznacz <strong>wyłącznie</strong> pole <strong>„Zawieszenie/wznowienie wykonywania działalności gospodarczej”</strong>.</dd>
+<dt>Zawieszenie</dt><dd>Wpisz <strong>datę rozpoczęcia zawieszenia</strong> i – jeśli znasz – datę jego zakończenia (okres od 30 dni do 24 miesięcy). Daty muszą być takie same jak w uchwale.</dd>
+</dl>
+<figure><img src="img/04-zakladka-sad.jpg" alt="Zakładka Sąd w formularzu" loading="lazy"><figcaption>Zakładka „Sąd” – wybór sądu z listy; siedziba spółki uzupełnia się sama.</figcaption></figure>
+
+<h2>Krok 5. Dodaj załączniki</h2>
+<p>W zakładce <strong>Załączniki</strong> kliknij <strong>Dodaj dowolny dokument</strong> i dodaj kolejno:</p>
+<ul>
+<li>uchwałę wspólników o zawieszeniu działalności,</li>
+<li>oświadczenie o niezatrudnianiu pracowników.</li>
+</ul>
+<figure><img src="img/05-dodaj-dowolny-dokument.jpg" alt="Lista załączanych dokumentów – Dodaj dowolny dokument" loading="lazy"><figcaption>Zakładka „Załączniki” – przycisk „Dodaj dowolny dokument” pod listą.</figcaption></figure>
+<p class="small">Bez oświadczenia o niezatrudnianiu pracowników sąd wezwie do uzupełnienia wniosku (art. 22a ustawy o KRS).</p>
+
+<h2>Krok 6. Podpisz i wyślij wniosek</h2>
+<ol class="steps">
+<li>Kliknij <strong>Sprawdź</strong> – portal pokaże ewentualne braki.</li>
+<li>Podpisz wniosek profilem zaufanym, e-dowodem lub podpisem kwalifikowanym. Przy reprezentacji łącznej pozostałe osoby podpisują wniosek ze swoich kont w PRS.</li>
+<li>Kliknij <strong>Wyślij</strong>. Opłaty nie ma – wniosek trafia od razu do sądu.</li>
+</ol>
+
+<h2>Krok 7. Po złożeniu wniosku</h2>
+<ul>
+<li>Status sprawdzisz w PRS, w zakładce z Twoimi wnioskami. Postanowienie o wpisie przychodzi na konto w portalu.</li>
+<li>Informację o zawieszeniu KRS przekazuje do urzędu skarbowego i GUS (REGON) – tam nie składasz osobnych zgłoszeń.</li>
+<li><strong>ZUS wspólników:</strong> w okresie zawieszenia wspólnicy nie podlegają ubezpieczeniom społecznym z tytułu spółki. ZUS wymaga jednak wyrejestrowania płatnika i ubezpieczonych (ZUS ZWPA, ZUS ZWUA, ewentualnie ZUS ZCNA). <strong>Te formularze przygotujemy i wyślemy za Państwa</strong> – prosimy tylko o informację, że wniosek został złożony.</li>
+<li>Prześlij nam postanowienie sądu albo wydruk z KRS z informacją o zawieszeniu.</li>
+</ul>
+
+<h2>Co wolno, a czego nie wolno w okresie zawieszenia</h2>
+<div class="tbl"><table>
+<tr><th>Wolno</th><th>Nie wolno</th></tr>
+<tr><td>przyjmować zapłatę za wcześniejsze faktury i płacić zaległe zobowiązania,<br>sprzedawać środki trwałe i wyposażenie,<br>zabezpieczać majątek spółki,<br>uczestniczyć w postępowaniach sądowych i podatkowych.</td><td>wykonywać bieżącą działalność i osiągać z niej przychody,<br>wystawiać faktur za nowe usługi lub sprzedaż,<br>zatrudniać pracowników.</td></tr>
+</table></div>
+
+<h2>Podatki i księgowość w okresie zawieszenia</h2>
+<ul>
+<li><strong>JPK_V7:</strong> nie składa się za miesiące (kwartały) w całości objęte zawieszeniem, w których nie było żadnych zdarzeń. Jeśli wystąpi zdarzenie (np. sprzedaż środka trwałego, korekta, import usług) – JPK trzeba złożyć. Za miesiąc, w którym zawieszenie się zaczyna lub kończy, JPK składamy normalnie.</li>
+<li><strong>Zaliczki na podatek dochodowy</strong> wspólników nie są wpłacane za miesiące zawieszenia.</li>
+<li><strong>Roczne zeznania podatkowe</strong> i <strong>sprawozdanie finansowe</strong> (jeśli spółka prowadzi pełną księgowość) trzeba złożyć także za rok, w którym działalność była zawieszona.</li>
+<li>Wszystkie dokumenty, które w tym czasie się pojawią (np. faktury za czynsz, opłaty bankowe), przekazujcie nam jak dotychczas.</li>
+</ul>
+
+<h2>Wznowienie działalności</h2>
+<p>Jeśli we wniosku podano datę zakończenia zawieszenia – sąd sam wpisze wznowienie. Wcześniejsze wznowienie (albo gdy daty końcowej nie było) zgłasza się tak samo jak zawieszenie: uchwała wspólników o wznowieniu i <strong>Wnioski o zmianę</strong> → „Zawieszenie/wznowienie wykonywania działalności gospodarczej” → data wznowienia. Ten wniosek również jest bezpłatny. Uchwałę o wznowieniu też wygenerujesz poniżej.</p>
+
+<h2>Najczęstsze błędy</h2>
+<ul>
+<li>Wniosek złożony po dacie, od której spółka chciała zawiesić działalność – sąd nie wpisze zawieszenia wstecz.</li>
+<li>Brak oświadczenia o niezatrudnianiu pracowników albo pracownik nadal zgłoszony w ZUS.</li>
+<li>Inne daty w uchwale i we wniosku.</li>
+<li>Okres krótszy niż 30 dni albo dłuższy niż 24 miesiące.</li>
+<li>Uchwała podpisana tylko przez część wspólników, gdy umowa spółki tego nie przewiduje.</li>
+<li>Przy reprezentacji łącznej – wniosek podpisany przez jedną osobę.</li>
+</ul>
+
+<h2 id="dokumenty">Dokumenty – wygeneruj gotowe</h2>
+<p>Wpisz dane spółki raz – uchwała o zawieszeniu, oświadczenie o niezatrudnianiu pracowników i uchwała o wznowieniu utworzą się automatycznie. Wybierz dokument, sprawdź podgląd i pobierz PDF albo plik do Worda.</p>
+<p class="small">Dane zostają tylko w Twojej przeglądarce – nie są nigdzie wysyłane.</p>
+
+<form id="gen" class="gen" autocomplete="off" novalidate>
+<fieldset><legend>Spółka</legend>
+<div class="g2">
+<label class="wide">Firma spółki (dokładnie jak w KRS)<input name="firma" placeholder="np. Kowalski i Nowak spółka jawna"></label>
+<label>Siedziba (np. „we Wrocławiu”)<input name="siedziba" placeholder="we Wrocławiu"></label>
+<label>Numer KRS<input name="krs" inputmode="numeric" placeholder="0000……"></label>
+</div>
+</fieldset>
+
+<fieldset><legend>Wspólnicy</legend>
+<div id="wsp" class="rows"></div>
+<button type="button" class="btn-s sm" data-add="wsp">+ Dodaj wspólnika</button>
+<p class="hint">Zaznacz osoby, które reprezentują spółkę – podpiszą oświadczenie o niezatrudnianiu pracowników.</p>
+</fieldset>
+
+<fieldset><legend>Zawieszenie</legend>
+<div class="g2">
+<label>Zawieszenie od<input type="date" name="od"></label>
+<label>Zawieszenie do (puste = 24 miesiące)<input type="date" name="do"></label>
+<label>Wznowienie od (tylko dla uchwały o wznowieniu)<input type="date" name="wzn"></label>
+</div>
+<p class="hint" id="okres"></p>
+</fieldset>
+
+<fieldset><legend>Dokument</legend>
+<div class="g2">
+<label>Miejscowość podpisania<input name="miejsce" placeholder="np. Wrocław"></label>
+<label>Data dokumentów<input type="date" name="data"></label>
+<label class="wide">Który dokument pokazać<select id="pick">
+<option value="uchwala">Uchwała wspólników o zawieszeniu działalności</option>
+<option value="oswiadczenie">Oświadczenie o niezatrudnianiu pracowników</option>
+<option value="wznowienie">Uchwała wspólników o wznowieniu działalności</option>
+</select></label>
+</div>
+<div class="acts">
+<button type="button" class="btn-p" id="print">Drukuj / zapisz PDF</button>
+<button type="button" class="btn-s" id="word">Pobierz do Worda</button>
+<button type="button" class="btn-s" id="clear">Wyczyść dane</button>
+</div>
+</fieldset>
+</form>
+
+<div class="preview"><div id="doc" class="protokol"></div></div>
+
+<h2>Oficjalne instrukcje PRS</h2>
+<ul>
+<li><a href="https://prs.ms.gov.pl/api/prs/userhelp/instruction/bb111b52-62c7-453a-b1bb-95464dce0103" target="_blank" rel="noopener">Rejestracja konta użytkownika PRS w Module Tożsamość</a></li>
+<li><a href="https://prs.ms.gov.pl/api/prs/userhelp/instruction/7c747fb3-1da0-4db3-9300-4fe825fd69e2" target="_blank" rel="noopener">Obsługa załączników do e-formularzy KRS</a></li>
+</ul>
+
+<h2>Wolisz, żebyśmy zrobili to za Państwa?</h2>
+<p>Przygotujemy dokumenty, złożymy wniosek w KRS jako pełnomocnik i wyrejestrujemy wspólników w ZUS. Odpowiedz na naszego e-maila albo zadzwoń: <a href="tel:+48883643565">883 643 565</a> · <a href="mailto:kancelaria@rkdp.pl">kancelaria@rkdp.pl</a>.</p>
+</main>
+<footer><div class="in">RKDP spółka doradztwa podatkowego sp. z o.o. · ul. Beaty Artemskiej 11/44, 52-234 Wrocław<br>NIP 8992871126 · KRS 0000812185 · tel. 883 643 565 · kancelaria@rkdp.pl</div></footer>
+<script src="gen.js"></script>
+</body>
+</html>
