@@ -398,3 +398,9 @@ body.th-m2tax .um-next{padding:0 24px;font:600 15px/1 var(--body)}
 :is(body.th-rkdp,body.th-m2tax) .strip .dd{background:var(--x-sel);color:#fff;border-radius:12px}
 html:has(body.th-rkdp){background:#F8F5F0}
 html:has(body.th-m2tax){background:#F4F4F2}
+
+/* jak dołączyć do Meet bez konta Google (strona zarządzania spotkaniem) */
+.meet-how{margin:16px 0 4px;padding:16px 18px;border-radius:var(--rs);background:var(--soft);font-size:14.5px;line-height:1.5}
+.meet-how b{display:block;margin-bottom:6px}
+.meet-how ol{margin:0 0 12px;padding-left:20px}
+.meet-how li{margin:0 0 4px}

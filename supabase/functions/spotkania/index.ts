@@ -17,26 +17,14 @@
 // Wydarzenia trafiają do głównych Kalendarzy Google doradców (połączenie z profilu, funkcja „gcal”); e-maile do klientów
 // wychodzą z adresu z ustawień (domyślnie app@ruszniak.io, alias konta SMTP_USER) z plikiem .ics.
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient } from 'npm:@supabase/supabase-js@2';
-import nodemailer from 'npm:nodemailer@6.9.16';
+import { SB_URL, admin, userFromRequest, gToken, PAY_ON, SMTP_USER, SMTP_OK, transport, CORS, withToken, hookHeaders, hookOk } from './auth.ts';
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
-const SB_URL = Deno.env.get('SUPABASE_URL')!;
-const admin = createClient(SB_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
-const CLIENT_ID = Deno.env.get('GOOGLE_CLIENT_ID') || '';
-const CLIENT_SECRET = Deno.env.get('GOOGLE_CLIENT_SECRET') || '';
 const API = 'https://www.googleapis.com/calendar/v3';
 const TZ = 'Europe/Warsaw';
 // płatności online działają dopiero po wpisaniu danych imoje (sekrety funkcji „platnosci” i tej funkcji) – do tego czasu bez płatności
-const PAY_ON = !!(Deno.env.get('IMOJE_MERCHANT_ID') && Deno.env.get('IMOJE_SERVICE_ID') && Deno.env.get('IMOJE_SERVICE_KEY') && Deno.env.get('IMOJE_TOKEN'));
 const REFUND_H = 24, CHANGE_MIN = 15, HOLD_MIN = 20;   // zwrot przy odwołaniu ≥ 24 h przed; zmiana terminu do 15 min przed; 20 min na wpłatę
 const SELLER = 'RKDP spółka doradztwa podatkowego sp. z o.o., ul. Czereśniowa 28d, 55-010 Ozorzyce, NIP 8992871126';
-const SMTP_USER = (Deno.env.get('SMTP_USER') || '').trim(), SMTP_PASS = (Deno.env.get('SMTP_PASS') || '').replace(/\s+/g, '');
 class Http extends Error { constructor(public status: number, msg: string) { super(msg); } }
 
 // ---------- czas (strefa Warszawa) ----------
@@ -81,30 +69,13 @@ async function settings() {
   ]);
   return { ...(s || {}), app_url: (u?.value || 'https://app.ruszniak.io').replace(/\/$/, '') } as any;
 }
-async function hookSecret() { const { data } = await admin.rpc('push_get_config'); return data?.push_hook_secret || ''; }
 
 // ---------- Google ----------
-const tokenCache = new Map<string, { token: string; exp: number }>();
-async function gToken(memberId: string): Promise<string | null> {
-  if (!CLIENT_ID || !CLIENT_SECRET) return null;
-  const c = tokenCache.get(memberId);
-  if (c && c.exp > Date.now() + 60_000) return c.token;
-  const { data: link } = await admin.from('gcal_links').select('scopes').eq('member_id', memberId).maybeSingle();
-  if (!link || !/calendar\.events(\s|$)/.test(link.scopes || '')) return null;
-  const { data: rt } = await admin.rpc('gcal_token', { p_member: memberId });
-  if (!rt) return null;
-  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ refresh_token: rt, client_id: CLIENT_ID, client_secret: CLIENT_SECRET, grant_type: 'refresh_token' }) });
-  const j = await r.json();
-  if (!r.ok) { console.error('google token', memberId, j.error); return null; }
-  tokenCache.set(memberId, { token: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 });
-  return j.access_token;
-}
 // zadania po odpowiedzi: Kalendarz Google i e-maile nie wstrzymują ekranu (EdgeRuntime.waitUntil – funkcja kończy je w tle)
 const bg = (p: Promise<unknown>) => { const q = p.catch(e => console.error('w tle', e)); try { (globalThis as any).EdgeRuntime?.waitUntil(q); } catch { /* */ } return q; };
 async function gapi(token: string, method: string, path: string, body?: unknown) {
   // limit 10 s na jedno wywołanie Google – wolny Google nie blokuje wyszukiwania terminów
-  const r = await fetch(API + path, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(10000) })
+  const r = await fetch(API + path, { method, headers: { ...withToken(token), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(10000) })
     .catch(e => { console.error('google timeout', path.slice(0, 60), String(e)); return new Response(JSON.stringify({ error: { message: 'timeout' } }), { status: 504 }); });
   if (r.status === 204) return { ok: true, status: 204, data: null as any };
   const data = await r.json().catch(() => null);
@@ -235,8 +206,6 @@ async function computeSlots(S: any, o: Opts) {
 }
 
 // ---------- e-mail ----------
-let smtp: any = null;
-const transport = () => smtp || (smtp = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: SMTP_USER, pass: SMTP_PASS } }));
 const esc = (t: string) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const icsEsc = (t: string) => String(t ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 const icsT = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
@@ -255,7 +224,7 @@ const zl = (n: number) => `${Number(n).toLocaleString('pl-PL', { minimumFraction
 async function mailClient(c: Ctx, kind: Kind) {
   const { S, m, type, advisors } = c;
   if (!m.client_email || !m.notify_client) return false;
-  if (!SMTP_USER || !SMTP_PASS) { console.error('brak SMTP – e-mail nie wysłany'); return false; }
+  if (!SMTP_OK) { console.error('brak SMTP – e-mail nie wysłany'); return false; }
   const s = Date.parse(m.start_at), e = Date.parse(m.end_at);
   const when = `${longDate(s)}, ${hmOf(s)}–${hmOf(e)}`;
   const adv = advisors.map(a => a.full_name + (a.job_title ? `, ${a.job_title.toLowerCase()}` : '')).join(' · ') || 'Doradca podatkowy';
@@ -283,6 +252,12 @@ async function mailClient(c: Ctx, kind: Kind) {
   const where = whereOf(c);
   const whereHtml = m.mode === 'meet' && m.meet_url ? `<a href="${esc(m.meet_url)}" style="color:#2563EB;font-weight:bold;">Dołącz przez Google Meet</a>`
     : m.mode === 'office' ? `${esc(m.place || '')}${type?.map_url ? ` · <a href="${esc(type.map_url)}" style="color:#2563EB;">mapa</a>` : ''}` : esc(where);
+  // spotkanie w Google Meet: jak wejść bez konta Google (w potwierdzeniu, zmianie, przypomnieniu i zmianie doradcy)
+  const meetHow = m.mode === 'meet' && m.meet_url && !['odwolanie', 'platnosc'].includes(kind);
+  const MEET_STEPS = ['Kliknij „Dołącz do spotkania” kilka minut przed czasem – spotkanie otworzy się w przeglądarce (Chrome, Edge, Safari, Firefox). Nie trzeba niczego instalować.',
+    'Nie musisz mieć konta Google ani się logować. Jeśli Google zaproponuje logowanie, wybierz „Kontynuuj bez logowania” albo po prostu wpisz swoje imię i nazwisko.',
+    'Pozwól przeglądarce użyć kamery i mikrofonu, a potem kliknij „Poproś o dołączenie” – doradca wpuści Cię o umówionej godzinie.',
+    'Na telefonie możesz wejść tym samym linkiem – w przeglądarce albo w aplikacji Google Meet.'];
   const row = (k: string, v: string) => `<tr><td style="padding:6px 14px 6px 0;color:#6B7280;font-size:13px;vertical-align:top;white-space:nowrap;">${k}</td><td style="padding:6px 0;font-size:14px;font-weight:bold;color:#111827;">${v}</td></tr>`;
   const btn = (href: string, label: string, primary: boolean) => `<a href="${esc(href)}" style="display:inline-block;margin:0 8px 8px 0;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:bold;font-size:14px;${primary ? 'background:#2563EB;color:#ffffff;' : 'background:#ffffff;color:#111827;border:1px solid #D1D5DB;'}">${label}</a>`;
   const html = `<!doctype html><html><body style="margin:0;background:#F6F6F7;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#111827;">
@@ -294,6 +269,7 @@ async function mailClient(c: Ctx, kind: Kind) {
 <table style="border-collapse:collapse;background:#F3F4F6;border-radius:12px;width:100%;" cellpadding="0" cellspacing="0"><tr><td style="padding:12px 16px;"><table cellpadding="0" cellspacing="0">
 ${row('Termin', esc(when))}${row('Rodzaj', esc(tname))}${row('Doradca', esc(adv))}${row(m.mode === 'office' ? 'Miejsce' : 'Gdzie', whereHtml)}
 </table></td></tr></table>
+${meetHow ? `<div style="margin-top:16px;padding:16px;border-radius:12px;background:#EEF3FB;border:1px solid #C9D8F2;"><div style="font-size:14px;font-weight:bold;color:#111827;margin:0 0 6px;">Jak dołączyć – bez konta Google</div><ol style="margin:0 0 12px;padding-left:18px;font-size:13px;line-height:1.55;color:#374151;">${MEET_STEPS.map(x => `<li style="margin:0 0 4px;">${esc(x)}</li>`).join('')}</ol>${btn(m.meet_url, 'Dołącz do spotkania', true)}<div style="font-size:12px;color:#6B7280;line-height:1.5;">Link: ${esc(m.meet_url)}<br>Problem z połączeniem? Odpowiedz na tę wiadomość albo zadzwoń: 883 643 565.</div></div>` : ''}
 ${policy ? `<p style="font-size:12.5px;color:#4B5563;line-height:1.55;margin:14px 0 0;">${esc(policy)}</p>` : ''}
 ${showPay ? `<div style="margin-top:16px;padding:14px 16px;border-radius:12px;background:#EFF6FF;border:1px solid #BFDBFE;"><div style="font-size:14px;font-weight:bold;color:#111827;margin:0 0 4px;">Koszt konsultacji: ${zl(price)}</div><div style="font-size:12.5px;color:#4B5563;line-height:1.5;margin:0 0 10px;">${kind === 'platnosc' ? 'Zapłać wygodnie online – BLIK, szybki przelew albo karta.' : 'Możesz zapłacić od razu online (BLIK, szybki przelew, karta) – albo po spotkaniu. Płatność z góry nie jest obowiązkowa.'}</div>${btn(payUrl, `Zapłać ${zl(price)}`, true)}</div>` : ''}
 <div style="margin-top:18px;">${kind === 'odwolanie' ? btn(`${S.app_url}/umow/`, 'Umów nowy termin', true) : kind === 'platnosc' ? '' : btn(manage, 'Zmień termin lub odwołaj', false)}</div>
@@ -302,9 +278,9 @@ ${kind !== 'odwolanie' && kind !== 'platnosc' ? `<p style="font-size:12.5px;colo
 <div style="border-top:1px solid #F1F2F4;padding:14px 24px;font-size:11.5px;color:#9CA3AF;line-height:1.5;">Wiadomość wysłana automatycznie ${kind === 'platnosc' ? 'po spotkaniu' : 'po umówieniu spotkania'}. Masz pytanie? Po prostu odpowiedz na tę wiadomość.${showPay || m.paid_at ? `<br>Usługodawca: ${SELLER} · <a href="${S.app_url}/umow/regulamin/" style="color:#9CA3AF;">Regulamin</a> · płatności: imoje (ING Bank Śląski).` : ''}<table cellpadding="0" cellspacing="0" role="presentation" style="margin-top:12px;padding-top:12px;border-top:1px solid #F1F2F4;width:100%;"><tr><td style="vertical-align:middle;width:36px;"><div style="width:26px;height:26px;line-height:26px;border-radius:7px;background:#13161C;color:#ffffff;text-align:center;font-size:10px;font-weight:bold;">rdp.</div></td><td style="vertical-align:middle;font-size:12px;color:#4B5563;">Serwis <a href="https://app.ruszniak.io" style="color:#4B5563;font-weight:bold;text-decoration:none">rdp.app</a> należy do <a href="https://rkdp.pl" style="color:#2563EB;font-weight:bold;text-decoration:none;">@RKDP</a></td></tr></table></div>
 </div></body></html>`;
   const text = [`${head}`, '', `${first ? `Dzień dobry ${first}, ` : 'Dzień dobry, '}${intro}`, '', `Termin: ${when}`, `Rodzaj: ${tname}`, `Doradca: ${adv}`, `${m.mode === 'office' ? 'Miejsce' : 'Gdzie'}: ${where}`,
-    ...(m.mode === 'office' && type?.map_url ? [`Mapa: ${type.map_url}`] : []), '', ...(policy ? [policy, ''] : []), ...(showPay ? [`Koszt konsultacji: ${zl(price)} – ${kind === 'platnosc' ? 'płatność online' : 'możesz zapłacić od razu online albo po spotkaniu'}: ${payUrl}`, ''] : []),
+    ...(m.mode === 'office' && type?.map_url ? [`Mapa: ${type.map_url}`] : []), '', ...(meetHow ? ['Jak dołączyć – bez konta Google:', ...MEET_STEPS.map((x, i) => `${i + 1}. ${x}`), `Link do spotkania: ${m.meet_url}`, 'Problem z połączeniem? Odpowiedz na tę wiadomość albo zadzwoń: 883 643 565.', ''] : []), ...(policy ? [policy, ''] : []), ...(showPay ? [`Koszt konsultacji: ${zl(price)} – ${kind === 'platnosc' ? 'płatność online' : 'możesz zapłacić od razu online albo po spotkaniu'}: ${payUrl}`, ''] : []),
     kind === 'odwolanie' ? `Nowy termin: ${S.app_url}/umow/` : kind === 'platnosc' ? '' : `Zmiana terminu lub odwołanie: ${manage}`, '', '--', 'Serwis rdp.app (app.ruszniak.io) należy do @RKDP (rkdp.pl)'].join('\n').trim();
-  const desc = [m.mode === 'meet' && m.meet_url ? `Google Meet: ${m.meet_url}` : '', `Doradca: ${adv}`, `Zmiana lub odwołanie: ${manage}`].filter(Boolean).join('\n');
+  const desc = [m.mode === 'meet' && m.meet_url ? `Google Meet: ${m.meet_url}\nBez konta Google: otwórz link w przeglądarce, wpisz imię i nazwisko i kliknij „Poproś o dołączenie”.` : '', `Doradca: ${adv}`, `Zmiana lub odwołanie: ${manage}`].filter(Boolean).join('\n');
   const replyTo = advisors[0]?.email || S.from_email;
   await transport().sendMail({
     from: { name: S.from_name || 'Spotkanie z Doradcą Podatkowym', address: S.from_email || SMTP_USER }, replyTo, to: m.client_email, subject: subj, text, html,
@@ -316,7 +292,7 @@ ${kind !== 'odwolanie' && kind !== 'platnosc' ? `<p style="font-size:12.5px;colo
 // ---------- e-mail do osób z zespołu: ktoś umówił im spotkanie w aplikacji albo dodał je do spotkania ----------
 async function mailTeam(c: Ctx, ids: string[], actor: string | null, kind: 'nowe' | 'dodany' | 'www') {
   const to = [...new Set(ids)].filter(x => x && x !== actor);
-  if (!to.length || !SMTP_USER || !SMTP_PASS) return 0;
+  if (!to.length || !SMTP_OK) return 0;
   const { S, m, type } = c;
   const [{ data: ms }, { data: pf }, { data: by }] = await Promise.all([
     admin.from('team_members').select('id, full_name, email').in('id', to),
@@ -405,9 +381,9 @@ async function dropEvents(m: any, memberIds?: string[]) {
 
 async function notifyTeam(id: string, ev: string, actor?: string | null, extra: Record<string, unknown> = {}) {
   try {
-    const s = await hookSecret();
+    const s = await hookHeaders();
     if (!s) return;
-    await fetch(`${SB_URL}/functions/v1/push`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-push-secret': s }, body: JSON.stringify({ event: 'spotkanie', id, ev, actor: actor || null, ...extra }) });
+    await fetch(`${SB_URL}/functions/v1/push`, { method: 'POST', headers: s, body: JSON.stringify({ event: 'spotkanie', id, ev, actor: actor || null, ...extra }) });
   } catch (e) { console.error('push', e); }
 }
 // ---------- podsumowanie spotkania online: notatki Gemini z Google Meet ----------
@@ -425,7 +401,7 @@ async function fetchSummary(m: any): Promise<{ text: string; url: string } | { e
     const docs = (r.data?.attachments || []).filter((a: any) => a.fileId && a.mimeType === 'application/vnd.google-apps.document');
     const pick = docs.find((a: any) => /gemini/i.test(a.title || '')) || docs.find((a: any) => !/transkry|transcript|nagranie|recording/i.test(a.title || ''));
     if (!pick) continue;
-    const x = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(pick.fileId)}/export?mimeType=text/plain`, { headers: { Authorization: `Bearer ${t}` } });
+    const x = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(pick.fileId)}/export?mimeType=text/plain`, { headers: withToken(t) });
     if (x.status === 401 || x.status === 403) { why = 'Notatki są w kalendarzu, ale aplikacja nie ma zgody na ich odczyt – połącz ponownie Google w Profilu.'; continue; }
     if (!x.ok) continue;
     const text = (await x.text()).replace(/^\uFEFF/, '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 60000);
@@ -475,7 +451,7 @@ async function createMeeting(S: any, row: any, memberIds: string[], actor: strin
   }
   // rezerwacja czekająca na wpłatę – bez kalendarza i e-maili (zrobią się po wpłacie, akcja activate)
   if (m.status !== 'pending') afterCreate(S, m, memberIds, actor);
-  return { meeting: m, mailed: m.status !== 'pending' && !!(m.client_email && m.notify_client && SMTP_USER && SMTP_PASS), google: 'tlo' };
+  return { meeting: m, mailed: m.status !== 'pending' && !!(m.client_email && m.notify_client && SMTP_OK), google: 'tlo' };
 }
 // Kalendarz Google (z linkiem Meet), potwierdzenie dla klienta i powiadomienia zespołu – w tle, ekran nie czeka
 function afterCreate(S: any, m: any, memberIds: string[], actor: string | null) {
@@ -502,8 +478,8 @@ async function expirePending() {
 }
 // zwrot wpłaty przez funkcję „platnosci” (imoje)
 async function refundPayment(id: string, title: string) {
-  const s = await hookSecret();
-  const r = await fetch(`${SB_URL}/functions/v1/platnosci`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-push-secret': s }, body: JSON.stringify({ action: 'refund', meeting_id: id, title }) });
+  const s = await hookHeaders();
+  const r = await fetch(`${SB_URL}/functions/v1/platnosci`, { method: 'POST', headers: s, body: JSON.stringify({ action: 'refund', meeting_id: id, title }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.ok) throw new Error('zwrot: ' + JSON.stringify(j).slice(0, 200));
   return j;
@@ -718,8 +694,7 @@ Deno.serve(async (req: Request) => {
     // ===== harmonogram: przypomnienia =====
     // po wpłacie (funkcja „platnosci”): potwierdzenie rezerwacji czekającej na płatność albo wygasłej, jeśli termin jest nadal wolny
     if (action === 'activate') {
-      const given = req.headers.get('x-push-secret') || '', s = await hookSecret();
-      if (!given || !s || given !== s) return json({ error: 'Brak dostępu' }, 401);
+      if (!(await hookOk(req))) return json({ error: 'Brak dostępu' }, 401);
       const { data: m } = await admin.from('meetings').select('*').eq('id', clean(body.id, 40)).maybeSingle();
       if (!m) throw new Http(404, 'Nie znaleziono spotkania.');
       if (m.status === 'confirmed') return json({ ok: true });
@@ -736,8 +711,7 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true });
     }
     if (action === 'cron') {
-      const given = req.headers.get('x-push-secret') || '', s = await hookSecret();
-      if (!given || !s || given !== s) return json({ error: 'Brak dostępu' }, 401);
+      if (!(await hookOk(req))) return json({ error: 'Brak dostępu' }, 401);
       await expirePending();
       const now = Date.now();
       const { data: list } = await admin.from('meetings').select('*').eq('status', 'confirmed').eq('notify_client', true).not('client_email', 'is', null).is('reminder_sent_at', null)
@@ -769,9 +743,8 @@ Deno.serve(async (req: Request) => {
     }
 
     // ===== zespół (zalogowany) =====
-    const auth = req.headers.get('Authorization') || '';
-    if (!auth.startsWith('Bearer ')) return json({ error: 'Brak dostępu' }, 401);
-    const user = createClient(SB_URL, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
+    const user = userFromRequest(req);
+    if (!user) return json({ error: 'Brak dostępu' }, 401);
     const { data: me } = await user.rpc('current_member_id');
     if (!me) return json({ error: 'Brak dostępu' }, 403);
 

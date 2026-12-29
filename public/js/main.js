@@ -214,8 +214,8 @@ let navCfgOpen = null;
 const SIDE_MODES = ['open', 'mini', 'auto'];
 function sideMode() { try { const m = localStorage.getItem('rdp-side-mode'); return SIDE_MODES.includes(m) ? m : 'open'; } catch { return 'open'; } }
 // układ menu na komputerze: 'bank' (domyślny – biały pasek z menu poziomym), 'side' (menu po lewej), 'top' (dawny pasek)
-function navLayout() { try { const v = localStorage.getItem('rdp-nav-layout'); return ['bank', 'side', 'top'].includes(v) ? v : 'bank'; } catch { return 'bank'; } }
-function setNavLayout(v) { try { localStorage.setItem('rdp-nav-layout', v); localStorage.setItem('rdp-nav-top', v === 'top' ? '1' : '0'); } catch {} applySide(); route(); }
+function navLayout() { return 'bank'; }   // XII 2026: jeden układ dla wszystkich (bez menu po lewej i dawnego paska)
+function setNavLayout() { try { localStorage.removeItem('rdp-nav-layout'); localStorage.removeItem('rdp-nav-top'); } catch {} applySide(); route(); }
 function applySide() {
   const el = document.documentElement, m = sideMode(), lay = navLayout();
   const top = lay !== 'side';
@@ -304,7 +304,7 @@ function layout(active) {
   // pozycje z „Więcej” (z uprawnieniami) i te, które użytkownik przypiął do paska
   const moreAll = (M.more || []).filter(x => (x[3] !== 'admin' || me.role === 'admin') && (x[3] !== 'm2' || hasModule('doradztwo')) && (x[2] !== 'm2:czas' || hasModule('doradztwo')));
   const pinnable = moreAll.filter(x => !NOT_PINNABLE.includes(x[2]) && x[0] !== '#/');
-  const pinned = (navPins[mod] || []).map(href => pinnable.find(x => x[0] === href)).filter(Boolean);
+  const pinned = [];   // dostosowanie paska wyłączone – wszyscy mają ten sam układ
   navCfgOpen = () => navDialog(mod, pinnable);
   if (!navLoaded) { navLoaded = true; loadMemberPrefs().then(p => { if (p?.nav_pins && JSON.stringify(p.nav_pins) !== JSON.stringify(navPins)) { navPins = p.nav_pins; route(); } }).catch(() => {}); }
   const link = ([href, label, key]) => {
@@ -412,8 +412,6 @@ function layout(active) {
       ...extra.map(x => lnk(x[0], SIDE_SHORT[x[2]] || x[1].split(/ – | \(/)[0])),
       h('hr'),
       h('button', { type: 'button', class: 'opt', onclick: () => { closePop(); toggleTheme(); } }, getTheme() === 'dark' ? 'Motyw jasny' : 'Motyw ciemny'),
-      h('button', { type: 'button', class: 'opt', onclick: () => { closePop(); setNavLayout('side'); } }, 'Menu po lewej stronie'),
-      h('button', { type: 'button', class: 'opt', onclick: () => { closePop(); setNavLayout('top'); } }, 'Dawny pasek u góry'),
       h('hr'),
       h('button', { type: 'button', class: 'opt sn-out', onclick: () => { closePop(); logout(); } }, 'Wyloguj'))) },
       h('span', { class: 'avatar bk-av' }, ava(me)),
@@ -444,7 +442,7 @@ function layout(active) {
       h('nav', { class: 'nav-links' },
         ...M.tabs.map(link),
         ...pinned.map(x => { const a = link([x[0], x[1].split(/ – | \(| i |, /)[0], x[2]]); a.classList.add('nav-pin'); a.title = x[1]; return a; }),
-        moreAll.length ? moreMenu([...moreAll.filter(x => !pinned.includes(x)), ...(jpkOnly ? [] : [['#', 'Nowy układ – menu poziome', 'banknav'], ['#', 'Dostosuj pasek…', 'navcfg'], ['#', 'Menu po lewej stronie', 'sidenav']])], active) : null),
+        moreAll.length ? moreMenu([...moreAll.filter(x => !pinned.includes(x)), ], active) : null),
       h('div', { class: 'nav-user' },
         jpkOnly ? null : timerPillEl(),
         (() => { const b = h('button', { type: 'button', class: 'hdr-search', onclick: () => openCmdk(), 'aria-label': 'Szukaj (Ctrl K)', 'data-tip': 'Szukaj klienta, sprawy, zgłoszenia, narzędzia' });
