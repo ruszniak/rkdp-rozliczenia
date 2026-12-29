@@ -96,7 +96,7 @@ export const RODO = [
 // historia zmian – od pierwszej wersji (najnowsze na górze)
 const NEWS = [
   ['2.16', '29 grudnia 2026', [
-    'Rezerwacja spotkań pod linkiem (app.ruszniak.io/umow i osobiste linki doradców) w jasnej szacie aplikacji: szare tło z błękitnym pasem, białe karty, granatowe przyciski i wybór godziny. Okienka rezerwacji osadzone na rkdp.pl i m2tax.pl zostają w kolorach tych stron.',
+    'Rezerwacja spotkań pod linkiem (app.ruszniak.io/umow i osobiste linki doradców) w jasnej szacie aplikacji: szare tło z błękitnym pasem, białe karty, granatowe przyciski i wybór godziny. Okienka rezerwacji na rkdp.pl i m2tax.pl mają ten sam nowy układ (jasny pas, płaskie białe karty, prostokątne przyciski), ale w kolorach i krojach pism danej strony: rkdp.pl – krem, brąz i złoto, m2tax.pl – grafit i złoto.',
     'Instrukcje i strony dla klientów (zawieszenie spółki, rejestracja w KRS, UPL-1, ZUS PEL, e-Urząd, wgrywanie dokumentów, regulamin) oraz instrukcje w Pomocy mają teraz wygląd jasnej wersji aplikacji: szare tło z błękitnym pasem, białe karty, nowa czcionka i granatowe przyciski. Przełącznik RKDP | M2 TAX w Klientach znów jest czytelny.',
     'Bezpłatne spotkanie ze strony (rkdp.pl, m2tax.pl, link) trwa teraz 15 minut zamiast 20.',
     'Spotkania: widok Tydzień (siatka dni i godzin – przeciągnij po pustym polu, żeby umówić), filtry osób (Wszyscy / Michał / Marcin / …) z kolorami, szukajka, filtry formy, źródła i rodzaju; przy każdym spotkaniu widać, kto je prowadzi. W oknie „Umów spotkanie” godzinę od–do zaznaczasz przeciągając w kalendarzu – także poza grafikiem (z ostrzeżeniem).',

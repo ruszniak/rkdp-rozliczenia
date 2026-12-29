@@ -349,3 +349,52 @@ body.th-link .um-steps li .n{color:#9A9A9A}
 body.th-link .um-next:disabled,body.th-link .um-next[disabled]{background:#C9D3E2;color:#fff;opacity:1}
 body.th-link .lbl{text-transform:none;letter-spacing:0;font-size:14px;font-weight:500;color:#4D4D4D}
 body.th-link .dor{border-radius:12px}
+
+/* ===== XII 2026: okienka na rkdp.pl i m2tax.pl – nowy układ jak w aplikacji (jasny pas, płaskie białe karty, prostokątne przyciski,
+   etykiety bez wersalików), kolory i kroje pism z danej strony ===== */
+body.th-rkdp{--bg:#F8F5F0;--card:#fff;--ink:#1D1A16;--muted:#5E564C;--faint:#9A9184;--line:#E3D9CA;--field:#F8F5F0;--acc:#7A5A37;--acc-d:#5C4228;--soft:#F0E9DE;--gold:#D9B98E;
+  --x-sel:#7A5A37;--x-sel-ink:#fff;--x-hi:#7A5A37;--x-band:linear-gradient(90deg,#EFE5D6 0,#EFE5D6 19%,#F3ECE1 19%,#F3ECE1 59%,#F7F2EA 59%,#F7F2EA 100%);--x-fade:#F8F5F0;
+  --head-w:700;--r:22px;--rs:12px;--btn-r:8px;--shadow:none}
+body.th-m2tax{--bg:#F4F4F2;--card:#fff;--ink:#16171A;--muted:#5D6068;--faint:#8E9096;--line:#E3E2DE;--field:#F4F4F2;--acc:#16171A;--acc-d:#000;--soft:#F5EFE6;--gold:#C9A676;
+  --x-sel:#16171A;--x-sel-ink:#fff;--x-hi:#9A7A4E;--x-band:linear-gradient(90deg,#E9E8E4 0,#E9E8E4 19%,#EEEDEA 19%,#EEEDEA 59%,#F2F1EE 59%,#F2F1EE 100%);--x-fade:#F4F4F2;
+  --label:var(--body);--head-w:700;--r:18px;--rs:8px;--btn-r:6px;--shadow:none}
+html:has(body.th-rkdp),html:has(body.th-m2tax){background:var(--bg)}
+:is(body.th-rkdp,body.th-m2tax) .um-top{background:linear-gradient(to bottom,transparent 0,transparent 65%,var(--x-fade) 100%),var(--x-band);color:var(--ink)}
+:is(body.th-rkdp,body.th-m2tax) .um-hero h1{color:var(--ink)}
+:is(body.th-rkdp,body.th-m2tax) .um-hero h1 em,:is(body.th-rkdp,body.th-m2tax) .um-hero h1 .dot{color:var(--x-hi)}
+:is(body.th-rkdp,body.th-m2tax) .um-eyebrow{color:var(--x-hi);text-transform:none;letter-spacing:0;font:600 14px/1.2 var(--body)}
+:is(body.th-rkdp,body.th-m2tax) .um-pts{color:var(--muted)}
+:is(body.th-rkdp,body.th-m2tax) .um-pts li::before{background:var(--x-hi)}
+:is(body.th-rkdp,body.th-m2tax) .um-x{border-color:var(--line);color:var(--ink);background:#fff}
+:is(body.th-rkdp,body.th-m2tax) .um-x:hover{border-color:var(--x-hi);color:var(--x-hi)}
+:is(body.th-rkdp,body.th-m2tax) .um-steps li{color:var(--faint)}
+:is(body.th-rkdp,body.th-m2tax) .um-steps li .n{color:var(--faint)}
+:is(body.th-rkdp,body.th-m2tax) .um-steps li.on,:is(body.th-rkdp,body.th-m2tax) .um-steps li.ok{color:var(--ink)}
+:is(body.th-rkdp,body.th-m2tax) .um-steps li.on .n,:is(body.th-rkdp,body.th-m2tax) .um-steps li.ok .n{color:var(--x-hi)}
+:is(body.th-rkdp,body.th-m2tax) .um-steps::before{background:var(--line)}
+:is(body.th-rkdp,body.th-m2tax) .um-steps::after{background:var(--x-sel)}
+:is(body.th-rkdp,body.th-m2tax) .um-panel{border:0;box-shadow:none}
+:is(body.th-rkdp,body.th-m2tax) .um-panel.dark{background:#fff;color:var(--ink);border-color:transparent}
+:is(body.th-rkdp,body.th-m2tax) .um-panel.dark .sub,:is(body.th-rkdp,body.th-m2tax) .um-panel.dark .muted,:is(body.th-rkdp,body.th-m2tax) .um-panel.dark .hint{color:var(--muted)}
+:is(body.th-rkdp,body.th-m2tax) .pick b{color:var(--x-hi)}
+:is(body.th-rkdp,body.th-m2tax) .slot{border:1px solid var(--line);color:var(--ink);background:#fff;border-radius:var(--btn-r)}
+:is(body.th-rkdp,body.th-m2tax) .slot:hover{border-color:var(--x-sel);color:var(--x-sel)}
+:is(body.th-rkdp,body.th-m2tax) .slot.sel,:is(body.th-rkdp,body.th-m2tax) .slot.sel:hover{background:var(--x-sel);border-color:var(--x-sel);color:var(--x-sel-ink)}
+:is(body.th-rkdp,body.th-m2tax) .typ.on{background:var(--x-sel);border-color:var(--x-sel);color:var(--x-sel-ink)}
+:is(body.th-rkdp,body.th-m2tax) .typ.on .ic{background:rgba(255,255,255,.16);color:#fff}
+:is(body.th-rkdp,body.th-m2tax) .typ.on .big{color:#fff}
+:is(body.th-rkdp,body.th-m2tax) .typ .chk{background:#fff;color:var(--x-sel)}
+:is(body.th-rkdp,body.th-m2tax) .dor{border-radius:12px}
+:is(body.th-rkdp,body.th-m2tax) .dor.on{background:var(--x-sel);border-color:var(--x-sel);color:var(--x-sel-ink)}
+:is(body.th-rkdp,body.th-m2tax) .dor.on .av.any{background:var(--gold);color:var(--ink)}
+:is(body.th-rkdp,body.th-m2tax) .cal button.sel,:is(body.th-rkdp,body.th-m2tax) .cal button.ok.sel{background:var(--x-sel);color:#fff}
+:is(body.th-rkdp,body.th-m2tax) .cal button.sel::after{background:#fff}
+:is(body.th-rkdp,body.th-m2tax) .um-next{border-radius:var(--btn-r);background:var(--x-sel);color:#fff;padding:6px 6px 6px 24px}
+body.th-m2tax .um-next{padding:0 24px;font:600 15px/1 var(--body)}
+:is(body.th-rkdp,body.th-m2tax) .um-next .c{border-radius:6px;background:#fff;color:var(--x-sel)}
+:is(body.th-rkdp,body.th-m2tax) .um-next:disabled,:is(body.th-rkdp,body.th-m2tax) .um-next[disabled]{background:var(--line);color:#fff}
+:is(body.th-rkdp,body.th-m2tax) .btn{border-radius:var(--btn-r)}
+:is(body.th-rkdp,body.th-m2tax) .lbl{text-transform:none;letter-spacing:0;font:600 14px/1.3 var(--body);color:var(--muted)}
+:is(body.th-rkdp,body.th-m2tax) .strip .dd{background:var(--x-sel);color:#fff;border-radius:12px}
+html:has(body.th-rkdp){background:#F8F5F0}
+html:has(body.th-m2tax){background:#F4F4F2}
