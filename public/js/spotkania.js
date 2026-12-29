@@ -65,6 +65,9 @@ export async function openMeetingDialog(opts = {}) {
     notify: true, title: '', topic: '', matter: opts.matter_id || null,
     kind: 'meet', from: '09:00', to: '12:00', dayTo: opts.day || today(),
   };
+  // z widoku tygodnia: zaznaczony przedział i osoba
+  if (opts.from && opts.to) { st.manual = opts.from; st.from = opts.from; st.to = opts.to; const [a, b] = [opts.from, opts.to].map(t => t.split(':').map(Number)); st.dur = Math.max(15, (b[0] * 60 + b[1]) - (a[0] * 60 + a[1])); st.fixed = true; }
+  if (opts.members?.length) st.members = opts.members.slice();
   // klienci do podpowiedzi (RKDP + M2 TAX widoczni dla tej osoby)
   let clients = [];
   Promise.all([
@@ -112,11 +115,11 @@ export async function openMeetingDialog(opts = {}) {
   // --- rodzaj, forma, osoby ---
   const typeBox = h('div', { class: 'sp-chips' });
   const drawTypes = () => put(typeBox, ...types.map(t => h('button', { type: 'button', class: 'sp-chip' + (st.type === t.id ? ' on' : ''), onclick: () => {
-    st.type = t.id; st.dur = t.duration_min; st.mode = t.mode; st.place = t.place || ''; drawTypes(); drawMode(); loadDay();
+    st.type = t.id; if (!st.fixed) st.dur = t.duration_min; st.mode = t.mode; st.place = t.place || ''; drawTypes(); drawMode(); syncTimes(); loadDay();
   } }, t.name.replace(/\s*\(.*?\)/g, '').replace(/^Spotkanie /, '').replace(/^\w/, c => c.toUpperCase()), h('small', {}, ` ${t.duration_min} min`))),
   h('button', { type: 'button', class: 'sp-chip' + (!st.type ? ' on' : ''), onclick: () => { st.type = ''; drawTypes(); drawMode(); } }, 'Inne…'));
   const durSel = h('select', { class: 'select' }, ...[15, 20, 30, 45, 60, 90, 120, 180, 240].map(m => h('option', { value: m }, m < 60 ? `${m} min` : `${m / 60} h`.replace('.5', ',5'))));
-  durSel.addEventListener('change', () => { st.dur = +durSel.value; loadDay(); });
+  durSel.addEventListener('change', () => { st.dur = +durSel.value; st.fixed = true; syncTimes(); drawSel(); });
   const modeSel = h('select', { class: 'select' }, h('option', { value: 'meet' }, 'Google Meet'), h('option', { value: 'office' }, 'Stacjonarnie'), h('option', { value: 'phone' }, 'Telefon'));
   modeSel.addEventListener('change', () => { st.mode = modeSel.value; drawMode(); });
   const placeIn = h('input', { class: 'input', placeholder: 'Adres / miejsce' });
@@ -125,7 +128,7 @@ export async function openMeetingDialog(opts = {}) {
   const drawMode = () => {
     durSel.value = String(st.dur); modeSel.value = st.mode; placeIn.value = st.place;
     const t = types.find(x => x.id === st.type);
-    put(modeBox, ...(t && !st.priv ? [h('p', { class: 'small muted', style: { margin: 0 } }, `${MODE[t.mode]}${t.place ? ' · ' + t.place : ''} · ${t.duration_min} min`)]
+    put(modeBox, ...(t && !st.priv ? [h('p', { class: 'small muted', style: { margin: 0 } }, `${MODE[t.mode]}${t.place ? ' · ' + t.place : ''} · ${st.dur} min${st.dur !== t.duration_min ? ` (zwykle ${t.duration_min} min)` : ''}`)]
       : [h('div', { class: 'sp-row3' }, h('label', { class: 'field' }, h('span', {}, 'Czas'), durSel), h('label', { class: 'field' }, h('span', {}, 'Forma'), modeSel),
         st.mode === 'office' ? h('label', { class: 'field' }, h('span', {}, 'Miejsce'), placeIn) : null)]));
   };
@@ -148,8 +151,8 @@ export async function openMeetingDialog(opts = {}) {
     h('button', { type: 'button', class: 'sp-chip' + (st.kind === k ? ' on' : ''), onclick: () => { st.kind = k; if (k !== 'meet' && !titleIn.value) { titleIn.value = k === 'allday' ? 'Niedostępny' : 'Zajęty'; st.title = titleIn.value; } draw(); } }, l)));
   const fromIn = h('input', { class: 'input', type: 'time', step: 300, value: st.from, style: { width: '130px' } });
   const toIn = h('input', { class: 'input', type: 'time', step: 300, value: st.to, style: { width: '130px' } });
-  fromIn.addEventListener('change', () => { st.from = fromIn.value; });
-  toIn.addEventListener('change', () => { st.to = toIn.value; });
+  fromIn.addEventListener('change', () => { st.from = fromIn.value; drawSel(); });
+  toIn.addEventListener('change', () => { st.to = toIn.value; drawSel(); });
   const dayToIn = h('input', { class: 'input', type: 'date', value: st.dayTo, min: st.day });
   dayToIn.addEventListener('change', () => { st.dayTo = dayToIn.value || st.day; });
   const isBlock = () => st.priv && st.kind !== 'meet';
@@ -159,15 +162,24 @@ export async function openMeetingDialog(opts = {}) {
   dayIn.addEventListener('change', () => { st.day = dayIn.value || today(); if (st.dayTo < st.day) { st.dayTo = st.day; dayToIn.value = st.day; } dayToIn.min = st.day; loadDay(); });
   const navDay = n => { st.day = addDays(st.day, n); if (st.day < today()) st.day = today(); dayIn.value = st.day; loadDay(); };
   const slotBox = h('div', { class: 'sp-slots' }, h('p', { class: 'hint' }, 'Wczytywanie…'));
-  const manualIn = h('input', { class: 'input', type: 'time', step: 300, style: { width: '120px' } });
-  manualIn.addEventListener('change', () => { st.manual = manualIn.value; st.start = null; drawSlotsSel(); });
-  let slots = [];
-  const drawSlotsSel = () => slotBox.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.s === st.start));
+  // godzina „od–do”: ręcznie, z podpowiedzi albo przeciągając w kalendarzu – także poza grafikiem
+  const toMin = t => { const [a, b] = String(t || '').split(':').map(Number); return a * 60 + (b || 0); };
+  const fromMin = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+  const manualIn = h('input', { class: 'input', type: 'time', step: 300, style: { width: '120px' }, 'aria-label': 'Od' });
+  const manualTo = h('input', { class: 'input', type: 'time', step: 300, style: { width: '120px' }, 'aria-label': 'Do' });
+  const selInfo = h('div', { class: 'sp-selinfo' });
+  manualIn.addEventListener('change', () => { st.manual = manualIn.value; st.start = null; syncTimes(); drawSlotsSel(); drawSel(); });
+  manualTo.addEventListener('change', () => { if (!st.manual || !manualTo.value) return; const d = toMin(manualTo.value) - toMin(st.manual); if (d < 10) return toast('Godzina „do” musi być późniejsza niż „od”', true); st.dur = d; st.fixed = true; drawMode(); syncTimes(); drawSel(); });
+  function syncTimes() {
+    if (st.manual) { manualIn.value = st.manual; manualTo.value = fromMin(Math.min(24 * 60 - 1, toMin(st.manual) + st.dur)); } else { manualIn.value = ''; manualTo.value = ''; }
+    fromIn.value = st.from; toIn.value = st.to;
+  }
+  let slots = [], dayMembers = [];
+  const drawSlotsSel = () => slotBox.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === st.manual));
   const timeline = h('div', { class: 'sp-tl' });
   let seq = 0;
   async function loadDay() {
     const my = ++seq;
-    st.start = null;
     put(slotBox, h('p', { class: 'hint' }, 'Sprawdzam wolne godziny…'));
     put(timeline, h('p', { class: 'hint' }, 'Wczytywanie…'));
     try {
@@ -176,22 +188,62 @@ export async function openMeetingDialog(opts = {}) {
       slots = r.slots || [];
       const noG = Object.entries(r.google || {}).filter(([, v]) => !v).map(([k]) => firstName(memberById(k)?.full_name));
       put(slotBox, 
-        ...(slots.length ? slots.map(s => h('button', { type: 'button', class: 'sp-slot', 'data-s': s.start, onclick: () => { st.start = s.start; st.manual = ''; manualIn.value = ''; drawSlotsSel(); } }, s.t))
-          : [h('p', { class: 'hint', style: { margin: '4px 0' } }, st.members.length > 1 ? 'Brak godziny, w której wszyscy są wolni – wpisz godzinę ręcznie albo zmień dzień.' : 'Brak wolnych godzin w grafiku tego dnia – możesz wpisać godzinę ręcznie.')]),
+        ...(slots.length ? slots.map(s => h('button', { type: 'button', class: 'sp-slot', 'data-t': s.t, onclick: () => { st.manual = s.t; st.start = null; syncTimes(); drawSlotsSel(); drawSel(); } }, s.t))
+          : [h('p', { class: 'hint', style: { margin: '4px 0' } }, st.members.length > 1 ? 'W grafiku nie ma godziny, w której wszyscy są wolni – i tak możesz umówić: przeciągnij w kalendarzu albo wpisz godziny.' : 'Ten dzień nie ma wolnych godzin w grafiku – i tak możesz umówić: przeciągnij w kalendarzu obok albo wpisz godziny.')]),
         noG.length ? h('p', { class: 'sp-warn' }, `Bez Kalendarza Google: ${noG.join(', ')} – widać tylko spotkania z aplikacji.`) : null);
-      drawTimeline(r.members || []);
+      dayMembers = r.members || []; drawTimeline(dayMembers); drawSlotsSel();
     } catch (e) { if (my === seq) { put(slotBox, h('p', { class: 'sp-warn' }, e.message)); put(timeline, ); } }
   }
+  const H0 = 7, H1 = 21, PX = 34;
+  // zaznaczenie w kalendarzu (wszystkie kolumny) + ostrzeżenia: poza grafikiem / nakłada się
+  function selRange() {
+    if (isBlock() && st.kind === 'block') return st.from && st.to ? [toMin(st.from), toMin(st.to)] : null;
+    if (isBlock()) return null;
+    return st.manual ? [toMin(st.manual), toMin(st.manual) + st.dur] : null;
+  }
+  function drawSel() {
+    const r = selRange();
+    timeline.querySelectorAll('.sp-tl-sel').forEach(x => x.remove());
+    if (r) timeline.querySelectorAll('.sp-tl-body').forEach(b => b.append(h('div', { class: 'sp-tl-sel', style: { top: ((r[0] / 60 - H0) * PX) + 'px', height: Math.max(10, (r[1] - r[0]) / 60 * PX) + 'px' } }, `${fromMin(r[0])}–${fromMin(r[1])}`)));
+    if (!r || isBlock()) return put(selInfo);
+    const warn = [];
+    for (const m of dayMembers) {
+      const nm = firstName(memberById(m.id)?.full_name);
+      const inHours = (m.hours || []).some(([a, b]) => toMin(a) <= r[0] && toMin(b) >= r[1]);
+      const clash = (m.busy || []).some(b => toMin(b.s) < r[1] && toMin(b.e) > r[0]);
+      if (clash) warn.push(`${nm} ma już coś w tym czasie`);
+      else if (!inHours) warn.push(`poza godzinami przyjęć: ${nm}`);
+    }
+    put(selInfo, h('b', {}, `${dayLabel(st.day)}, ${fromMin(r[0])}–${fromMin(r[1])}`), ` · ${r[1] - r[0]} min`,
+      warn.length ? h('span', { class: 'sp-selwarn' }, ' – ', warn.join(', '), '. Spotkanie i tak zostanie umówione.') : null);
+  }
+  function bindDrag(body) {
+    let a = null, moved = false;
+    const at = e => { const r = body.getBoundingClientRect(); const m = Math.round(((e.clientY - r.top) / PX * 60 + H0 * 60) / 15) * 15; return Math.max(H0 * 60, Math.min(H1 * 60, m)); };
+    const apply = (x, y, final) => {
+      let s0 = Math.min(x, y), e0 = Math.max(x, y);
+      if (e0 - s0 < 15) e0 = s0 + (final && !moved ? (isBlock() ? 60 : (st.fixed ? st.dur : (types.find(t => t.id === st.type)?.duration_min || st.dur))) : 15);
+      if (isBlock()) { if (st.kind !== 'block') return; st.from = fromMin(s0); st.to = fromMin(Math.min(e0, 24 * 60 - 1)); }
+      else { st.manual = fromMin(s0); st.start = null; if (moved) { st.dur = e0 - s0; st.fixed = true; } }
+      syncTimes(); drawSel(); drawSlotsSel(); if (final) drawMode();
+    };
+    body.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || (isBlock() && st.kind !== 'block')) return;
+      if (e.pointerType === 'touch') { const t0 = at(e); const up = () => { apply(t0, t0, true); body.removeEventListener('pointerup', up); }; body.addEventListener('pointerup', up); return; }
+      e.preventDefault(); a = at(e); moved = false; body.setPointerCapture(e.pointerId);
+    });
+    body.addEventListener('pointermove', e => { if (a == null) return; const b = at(e); if (Math.abs(b - a) >= 15) moved = true; if (moved) apply(a, b, false); });
+    body.addEventListener('pointerup', e => { if (a == null) return; apply(a, at(e), true); a = null; });
+  }
   function drawTimeline(ms) {
-    const H0 = 7, H1 = 20, PX = 34;
     const y = t => { const [a, b] = t.split(':').map(Number); return Math.max(0, Math.min(H1 - H0, a + b / 60 - H0)) * PX; };
     const cols = ms.map(m => {
       const mem = memberById(m.id);
-      return h('div', { class: 'sp-tl-col' },
-        h('div', { class: 'sp-tl-h' }, avaChip(mem), firstName(mem?.full_name)),
-        h('div', { class: 'sp-tl-body', style: { height: (H1 - H0) * PX + 'px' } },
+      const body = h('div', { class: 'sp-tl-body', style: { height: (H1 - H0) * PX + 'px' }, title: 'Przeciągnij, aby zaznaczyć godziny spotkania' },
           ...(m.hours || []).map(([a, b]) => h('div', { class: 'sp-tl-work', style: { top: y(a) + 'px', height: (y(b) - y(a)) + 'px' } })),
-          ...(m.busy || []).map(b => h('div', { class: 'sp-tl-busy' + (b.app ? ' app' : ''), style: { top: y(b.s) + 'px', height: Math.max(14, y(b.e) - y(b.s)) + 'px' }, title: `${b.s}–${b.e} ${b.label}` }, `${b.s} ${b.label}`))));
+          ...(m.busy || []).map(b => h('div', { class: 'sp-tl-busy' + (b.app ? ' app' : ''), style: { top: y(b.s) + 'px', height: Math.max(14, y(b.e) - y(b.s)) + 'px' }, title: `${b.s}–${b.e} ${b.label}` }, `${b.s} ${b.label}`)));
+      bindDrag(body);
+      return h('div', { class: 'sp-tl-col' }, h('div', { class: 'sp-tl-h' }, avaChip(mem), firstName(mem?.full_name)), body);
     });
     put(timeline, 
       h('div', { class: 'sp-tl-head' }, h('b', {}, dayLabel(st.day)), h('span', { class: 'small muted' }, 'z Google i aplikacji'),
@@ -199,7 +251,8 @@ export async function openMeetingDialog(opts = {}) {
       h('div', { class: 'sp-tl-grid' },
         h('div', { class: 'sp-tl-hours', style: { height: (H1 - H0) * PX + 'px' } }, ...Array.from({ length: H1 - H0 + 1 }, (_, i) => h('span', { style: { top: i * PX + 'px' } }, `${H0 + i}:00`))),
         ...cols),
-      h('p', { class: 'small muted', style: { margin: '8px 0 0' } }, 'Jasne tło – godziny przyjęć. Prywatne wpisy z Google widać tylko jako „Zajęty”.'));
+      h('p', { class: 'small muted', style: { margin: '8px 0 0' } }, 'Przeciągnij myszką, aby zaznaczyć od–do (także poza grafikiem); kliknięcie ustawia początek. Jasne tło – godziny przyjęć. Prywatne wpisy z Google widać jako „Zajęty”.'));
+    drawSel();
   }
 
   const notifyBox = h('div');
@@ -228,8 +281,10 @@ export async function openMeetingDialog(opts = {}) {
       st.priv && st.kind === 'block'
         ? h('div', { class: 'field' }, h('span', {}, 'Godziny'), h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, 'od', fromIn, 'do', toIn))
         : null,
-      isBlock() ? null : h('div', { class: 'field' }, h('span', {}, st.members.length > 1 ? 'Wolne u wszystkich' : 'Wolne godziny'), slotBox,
-        h('div', { class: 'small muted', style: { display: 'flex', gap: '8px', alignItems: 'center', marginTop: '6px' } }, 'albo inna godzina:', manualIn)),
+      isBlock() ? null : h('div', { class: 'field' }, h('span', {}, 'Godzina'),
+        h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, 'od', manualIn, 'do', manualTo),
+        selInfo,
+        h('small', { class: 'muted', style: { marginTop: '8px', display: 'block' } }, st.members.length > 1 ? 'Wolne u wszystkich w grafiku – kliknij:' : 'Wolne w grafiku – kliknij:'), slotBox),
       h('label', { class: 'field' }, h('span', {}, st.priv ? 'Notatka' : 'Temat'), topicIn),
       notifyBox);
     put(right, timeline);
@@ -253,7 +308,7 @@ export async function openMeetingDialog(opts = {}) {
     }
     let start = st.start;
     if (!start && st.manual) start = new Date(`${st.day}T${st.manual}:00`).toISOString();
-    if (!start) return toast('Wybierz godzinę', true);
+    if (!start) return toast('Wybierz godzinę – kliknij wolną godzinę, wpisz „od” albo przeciągnij w kalendarzu', true);
     if (!st.priv && !cName.value.trim()) return toast('Wpisz klienta', true);
     if (st.priv && !titleIn.value.trim()) return toast('Wpisz tytuł spotkania', true);
     const nip = cNip.value.replace(/\D/g, '');
@@ -262,7 +317,7 @@ export async function openMeetingDialog(opts = {}) {
     try {
       const t = types.find(x => x.id === st.type);
       const r = await call('create', {
-        price: 0, private: st.priv, type_id: !st.priv && t ? t.id : null, duration: t && !st.priv ? t.duration_min : st.dur, mode: t && !st.priv ? t.mode : st.mode, place: t && !st.priv ? t.place : st.place,
+        price: 0, private: st.priv, type_id: !st.priv && t ? t.id : null, duration: st.dur, mode: t && !st.priv ? t.mode : st.mode, place: t && !st.priv ? t.place : st.place,
         members: st.members, start, title: st.priv ? titleIn.value.trim() : '', topic: topicIn.value.trim(),
         client_name: cName.value.trim(), client_email: cEmail.value.trim(), client_phone: cPhone.value.trim(),
         client_id: st.client.id, m2_client_id: st.client.m2, matter_id: st.matter, notify_client: st.notify,
@@ -275,6 +330,7 @@ export async function openMeetingDialog(opts = {}) {
     } catch (e) { fail(e); saveBtn.disabled = false; saveBtn.textContent = 'Umów spotkanie'; }
   }
   draw();
+  syncTimes();
   loadDay();
   modal(opts.title || 'Umów spotkanie', body, close => { closeFn = close; return [h('button', { class: 'btn btn-ghost', onclick: close }, 'Anuluj'), saveBtn]; }, { wide: true });
 }
@@ -545,44 +601,110 @@ function rescheduleDialog(m, members, onChange) {
 }
 
 // ======================= Lista spotkań (#/spotkania) =======================
+// kolory osób (Michał, Marcin, …) – te same na liście i w widoku tygodnia
+const PCOL = ['#0F3B82', '#0E8A7E', '#B5651D', '#7B4BB7', '#C2185B', '#4E6A1F'];
+const SP_KEY = 'rdp-spotkania-filtry';
 export async function renderSpotkania(main, parts = [], params) {
   if (parts[1] === 'ustawienia') return renderUstawienia(main, params);
-  let tab = params?.get('f') || 'nadchodzace', scope = 'moje';
+  const adv = await advisorIds();
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(SP_KEY) || '{}') || {}; } catch { /* */ }
+  const F = {
+    tab: params?.get('f') || 'nadchodzace', view: saved.view === 'tydzien' ? 'tydzien' : 'lista',
+    people: Array.isArray(saved.people) ? saved.people : (adv.includes(state.me.id) ? [state.me.id] : []),
+    mode: saved.mode || '', src: saved.src || '', kind: saved.kind || '', q: '', week: mondayOf(today()),
+  };
+  const keep = () => { try { localStorage.setItem(SP_KEY, JSON.stringify({ view: F.view, people: F.people, mode: F.mode, src: F.src, kind: F.kind })); } catch { /* */ } };
+  const colorOf = id => { const k = adv.indexOf(id); return PCOL[(k >= 0 ? k : adv.length + state.members.findIndex(m => m.id === id)) % PCOL.length]; };
   const box = h('div');
   const head = h('div', { class: 'page-head' },
     h('div', {}, h('h1', {}, 'Spotkania'),
-      h('p', { class: 'sub' }, 'Rezerwacje ze strony i spotkania umówione w aplikacji. Wszystko trafia też do Kalendarza Google.')),
+      h('p', { class: 'sub' }, 'Rezerwacje ze strony i spotkania umówione w aplikacji – wszystko trafia też do Kalendarza Google. Umówić można o dowolnej godzinie, także poza grafikiem.')),
     h('div', { class: 'page-actions', style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
       h('a', { class: 'btn btn-outline btn-sm', href: '#/spotkania/ustawienia' }, 'Grafik i ustawienia'),
-      h('button', { class: 'btn btn-primary btn-sm', onclick: () => openMeetingDialog({ onDone: load }) }, icon('plus'), 'Umów spotkanie')));
-  const chips = h('div', { class: 'firm-chips sp-filters', style: { margin: '6px 0 14px' } });
-  const drawChips = () => put(chips, 
-    ...[['nadchodzace', 'Nadchodzące'], ['minione', 'Minione'], ['odwolane', 'Odwołane']].map(([k, l]) => h('button', { type: 'button', class: 'chip' + (tab === k ? ' on' : ''), onclick: () => { tab = k; drawChips(); load(); } }, l)),
-    h('button', { type: 'button', class: 'chip sp-mine' + (scope === 'moje' ? ' on' : ''), 'aria-pressed': String(scope === 'moje'), title: 'Pokaż tylko moje spotkania albo spotkania całego zespołu', onclick: () => { scope = scope === 'moje' ? 'wszystkie' : 'moje'; drawChips(); load(); } }, scope === 'moje' ? h('span', { class: 'sp-chk', html: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>' }) : null, h('span', { class: 'sp-l' }, 'Tylko moje'), h('span', { class: 'sp-s' }, 'Moje')));
-  drawChips();
-  put(main, head, chips, box);
+      h('button', { class: 'btn btn-primary btn-sm', onclick: () => openMeetingDialog({ onDone: load, members: F.people.length === 1 ? F.people : undefined }) }, icon('plus'), 'Umów spotkanie')));
+  // zakładki + widok
+  const bar = h('div', { class: 'sp-bar' });
+  const filt = h('div', { class: 'sp-filt' });
+  const summary = h('div', { class: 'sp-sum' });
+  const search = h('input', { class: 'input sp-q', type: 'search', placeholder: 'Szukaj: klient, e-mail, temat…', 'aria-label': 'Szukaj spotkań' });
+  let qT; search.addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(() => { F.q = search.value.trim().toLowerCase(); render(); }, 150); });
+  const sel = (key, opts, label) => { const el = h('select', { class: 'select sp-sel', 'aria-label': label }, ...opts.map(([v, l]) => h('option', { value: v }, l))); el.value = F[key]; el.addEventListener('change', () => { F[key] = el.value; keep(); render(); }); return el; };
+  const drawBar = () => put(bar,
+    h('div', { class: 'zl-chips sp-tabs' }, ...[['nadchodzace', 'Nadchodzące'], ['minione', 'Minione'], ['odwolane', 'Odwołane']].map(([k, l]) =>
+      h('button', { type: 'button', class: 'zl-chip' + (F.tab === k && F.view === 'lista' ? ' on' : ''), disabled: F.view === 'tydzien', onclick: () => { F.tab = k; drawBar(); load(); } }, l))),
+    h('div', { class: 'sp-view', role: 'tablist', 'aria-label': 'Widok' }, ...[['lista', 'Lista'], ['tydzien', 'Tydzień']].map(([k, l]) =>
+      h('button', { type: 'button', class: F.view === k ? 'on' : '', 'aria-selected': String(F.view === k), onclick: () => { F.view = k; keep(); drawBar(); load(); } }, l))));
+  const people = () => [...adv, ...state.members.filter(m => m.active !== false && !adv.includes(m.id) && !(m.modules || []).every(x => x === 'jpk')).map(m => m.id)];
+  let extraPeople = false;
+  const drawFilt = () => {
+    const list = people().filter((id, i) => i < adv.length || extraPeople || F.people.includes(id)).map(memberById).filter(Boolean);
+    put(filt,
+      h('div', { class: 'sp-ppl', role: 'group', 'aria-label': 'Czyje spotkania' },
+        h('button', { type: 'button', class: 'sp-pp' + (!F.people.length ? ' on' : ''), onclick: () => { F.people = []; keep(); drawFilt(); render(); } }, 'Wszyscy'),
+        ...list.map(m => h('button', { type: 'button', class: 'sp-pp' + (F.people.includes(m.id) ? ' on' : ''), style: { '--pc': colorOf(m.id) }, 'aria-pressed': String(F.people.includes(m.id)),
+          onclick: () => { F.people = F.people.includes(m.id) ? F.people.filter(x => x !== m.id) : [...F.people, m.id]; keep(); drawFilt(); render(); } }, h('i', { class: 'sp-dot' }), avaChip(m), firstName(m.full_name))),
+        !extraPeople && people().length > adv.length ? h('button', { type: 'button', class: 'sp-pp ghost', onclick: () => { extraPeople = true; drawFilt(); } }, '+ zespół') : null),
+      h('div', { class: 'sp-frow' }, search,
+        sel('mode', [['', 'Każda forma'], ['meet', 'Google Meet'], ['office', 'Stacjonarnie'], ['phone', 'Telefon']], 'Forma'),
+        sel('src', [['', 'Każde źródło'], ['rkdp', 'Strona rkdp.pl'], ['m2tax', 'Strona m2tax.pl'], ['app', 'Umówione w aplikacji'], ['link', 'Z linku']], 'Źródło'),
+        sel('kind', [['', 'Z klientem i wewnętrzne'], ['klient', 'Tylko z klientem'], ['wew', 'Tylko wewnętrzne'], ['bezplatne', 'Bezpłatne'], ['platne', 'Płatne']], 'Rodzaj'),
+        (F.mode || F.src || F.kind || F.people.length) ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => { F.mode = F.src = F.kind = ''; F.people = []; search.value = ''; F.q = ''; keep(); drawFilt(); render(); } }, 'Wyczyść filtry') : null));
+  };
+  drawBar(); drawFilt();
+  put(main, head, bar, filt, summary, box);
+
+  let data = [], mm = new Map(), types = [], notes = new Map();
+  const srcOf = x => x.source === 'www' ? (x.channel || 'rkdp') : x.channel === 'link' ? 'link' : 'app';
+  const pass = x => {
+    const who = mm.get(x.id) || [];
+    if (F.people.length && !who.some(id => F.people.includes(id)) && !(who.length === 0 && F.people.includes(x.created_by))) return false;
+    if (F.mode && x.mode !== F.mode) return false;
+    if (F.src && srcOf(x) !== F.src) return false;
+    if (F.kind === 'klient' && x.private) return false;
+    if (F.kind === 'wew' && !x.private) return false;
+    if (F.kind === 'bezplatne' && (x.private || Number(x.price) > 0)) return false;
+    if (F.kind === 'platne' && !(Number(x.price) > 0)) return false;
+    if (F.q && ![x.client_name, x.client_email, x.client_phone, x.title, x.topic].some(v => String(v || '').toLowerCase().includes(F.q))) return false;
+    return true;
+  };
   async function load() {
     put(box, h('div', { class: 'spinner' }, 'Wczytywanie…'));
     const now = new Date().toISOString();
     let q = sb.from('meetings').select('*');
-    if (tab === 'odwolane') q = q.eq('status', 'cancelled').order('start_at', { ascending: false }).limit(200);
-    else if (tab === 'minione') q = q.eq('status', 'confirmed').lt('start_at', now).order('start_at', { ascending: false }).limit(200);
-    else q = q.eq('status', 'confirmed').gte('end_at', now).order('start_at').limit(300);
-    const { data, error } = await q;
-    if (error) return put(box, h('p', { class: 'empty' }, error.message));
-    const mm = data.length ? await meetingMembers(data.map(x => x.id)) : new Map();
-    const list = data.filter(x => scope === 'wszystkie' || (mm.get(x.id) || []).includes(state.me.id) || x.created_by === state.me.id);
-    const types = await loadTypes();
-    const notes = new Map();
-    if (canNotes() && list.length) { const { data: ns } = await sb.from('meeting_notes').select('meeting_id,fee,paid,invoiced').in('meeting_id', list.map(x => x.id)); (ns || []).forEach(n => notes.set(n.meeting_id, n)); }
+    if (F.view === 'tydzien') {
+      const a = new Date(F.week + 'T00:00:00'), b = new Date(addDays(F.week, 7) + 'T00:00:00');
+      q = q.eq('status', 'confirmed').lt('start_at', b.toISOString()).gt('end_at', a.toISOString()).order('start_at').limit(500);
+    } else if (F.tab === 'odwolane') q = q.eq('status', 'cancelled').order('start_at', { ascending: false }).limit(300);
+    else if (F.tab === 'minione') q = q.eq('status', 'confirmed').lt('start_at', now).order('start_at', { ascending: false }).limit(300);
+    else q = q.eq('status', 'confirmed').gte('end_at', now).order('start_at').limit(400);
+    const r = await q;
+    if (r.error) return put(box, h('p', { class: 'empty' }, r.error.message));
+    data = r.data || [];
+    [mm, types] = await Promise.all([data.length ? meetingMembers(data.map(x => x.id)) : new Map(), loadTypes()]);
+    notes = new Map();
+    if (canNotes() && data.length) { const { data: ns } = await sb.from('meeting_notes').select('meeting_id,fee,paid,invoiced').in('meeting_id', data.map(x => x.id)); (ns || []).forEach(n => notes.set(n.meeting_id, n)); }
+    render();
+  }
+  function render() {
+    const list = data.filter(pass);
+    // podsumowanie: ile spotkań i u kogo
+    const per = new Map(); list.forEach(x => (mm.get(x.id) || []).forEach(id => per.set(id, (per.get(id) || 0) + 1)));
+    put(summary, h('span', {}, `${list.length} ${plural(list.length)}`), ...[...per.entries()].sort((a, b) => b[1] - a[1]).map(([id, n]) => {
+      const m = memberById(id); return m ? h('span', { class: 'sp-sum-p', style: { '--pc': colorOf(id) } }, h('i', { class: 'sp-dot' }), `${firstName(m.full_name)} ${n}`) : null; }));
+    if (F.view === 'tydzien') return renderWeek(list);
+    renderList(list);
+  }
+  const plural = n => n === 1 ? 'spotkanie' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'spotkania' : 'spotkań';
+  const SHORT = { rkdp: 'rkdp.pl', m2tax: 'm2tax.pl', link: 'z linku' };
+  const MICON = { meet: '<path d="M15 10l4.5-2.5v9L15 14"/><rect x="3" y="6" width="12" height="12" rx="2"/>', office: '<path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M3 21h18M8 7h4M8 11h4M8 15h4"/>', phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>' };
+  const mIco = m => MICON[m] ? h('span', { class: 'sp-mi', html: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${MICON[m]}</svg>` }) : null;
+  const kindOf = x => { const t = types.find(y => y.id === x.type_id); return x.private ? 'wewnętrzne' : (t?.name || x.title || MODE[x.mode] || '').replace(/^Spotkanie\s+/i, '').replace(/^./, c => c.toUpperCase()); };
+  const whoChips = x => h('span', { class: 'sp-who' }, ...(mm.get(x.id) || []).map(memberById).filter(Boolean).map(m => h('span', { class: 'sp-whop', style: { '--pc': colorOf(m.id) } }, avaChip(m), firstName(m.full_name))));
+  function renderList(list) {
     const payTag = x => { const n = notes.get(x.id); if (!n || (!n.fee && !n.paid && !n.invoiced)) return null;
       return h('span', { class: 'sp-tag ' + (n.paid ? 'paid' : 'unpaid'), title: [n.fee ? money(n.fee) : '', n.paid ? 'opłacone' : 'nieopłacone', n.invoiced ? 'faktura wystawiona' : 'bez faktury'].filter(Boolean).join(' · ') }, n.paid ? '✓ opłacone' : 'do zapłaty', n.invoiced ? ' · FV' : ''); };
-    if (!list.length) return put(box, h('div', { class: 'card', style: { padding: '28px', textAlign: 'center' } }, h('p', { class: 'muted', style: { margin: 0 } }, tab === 'nadchodzace' ? 'Brak zaplanowanych spotkań.' : 'Brak spotkań.')));
+    if (!list.length) return put(box, h('div', { class: 'card', style: { padding: '28px', textAlign: 'center' } }, h('p', { class: 'muted', style: { margin: 0 } }, data.length ? 'Żadne spotkanie nie pasuje do filtrów.' : F.tab === 'nadchodzace' ? 'Brak zaplanowanych spotkań.' : 'Brak spotkań.')));
     const byDay = new Map(); list.forEach(x => { const k = isoDay(new Date(x.start_at)); byDay.set(k, [...(byDay.get(k) || []), x]); });
-    const SHORT = { rkdp: 'rkdp.pl', m2tax: 'm2tax.pl', link: 'z linku' };
-    const MICON = { meet: '<path d="M15 10l4.5-2.5v9L15 14"/><rect x="3" y="6" width="12" height="12" rx="2"/>', office: '<path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M3 21h18M8 7h4M8 11h4M8 15h4"/>', phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>' };
-    const mIco = m => MICON[m] ? h('span', { class: 'sp-mi', html: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${MICON[m]}</svg>` }) : null;
-    const plural = n => n === 1 ? 'spotkanie' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'spotkania' : 'spotkań';
     const key = x => (x.client_email || x.client_name || '').trim().toLowerCase();
     put(box, ...[...byDay.entries()].map(([d, xs]) => {
       const cnt = new Map(); xs.forEach(x => { if (!x.private && x.status !== 'cancelled' && key(x)) cnt.set(key(x), (cnt.get(key(x)) || 0) + 1); });
@@ -590,27 +712,76 @@ export async function renderSpotkania(main, parts = [], params) {
       return h('section', { class: 'sp-day' },
       h('div', { class: 'sp-day-h' + (isToday ? ' today' : '') }, h('span', {}, isToday ? `Dziś – ${dayLabel(d)}` : d === addDays(today(), 1) ? `Jutro – ${dayLabel(d)}` : dayLabel(d)), h('span', { class: 'sp-day-n' }, `${xs.length} ${plural(xs.length)}`)),
       h('div', { class: 'card sp-list' }, ...xs.map(x => {
-        const t = types.find(y => y.id === x.type_id);
-        const kind = x.private ? 'prywatne' : (t?.name || x.title || MODE[x.mode] || '').replace(/^Spotkanie\s+/i, '').replace(/^./, c => c.toUpperCase());
         const where = x.mode === 'office' && x.place ? x.place.split(',')[0] : '';
-        const sub = [kind, x.topic ? x.topic.replace(/^Temat:\s*/, '').slice(0, 90) : where].filter(Boolean).join(' · ');
+        const sub = [kindOf(x), x.topic ? x.topic.replace(/^Temat:\s*/, '').slice(0, 90) : where].filter(Boolean).join(' · ');
         const dup = !x.private && key(x) && (cnt.get(key(x)) || 0) > 1;
-        const showAv = scope === 'wszystkie' || (mm.get(x.id) || []).some(id => id !== state.me.id);
         const joinNow = x.mode === 'meet' && x.meet_url && x.status !== 'cancelled' && isToday;
+        const who = mm.get(x.id) || [];
         const tags = [
           x.source === 'www' ? h('span', { class: 'sp-tag' + (x.channel === 'm2tax' ? ' m2' : ''), title: CHANNEL[x.channel] || 'ze strony' }, SHORT[x.channel] || 'ze strony') : null,
+          Number(x.price) > 0 && !x.private ? h('span', { class: 'sp-tag' + (x.paid_at ? ' paid' : ''), title: 'Cena konsultacji' }, money(x.price), x.paid_at ? ' · opłacone' : '') : null,
           dup ? h('span', { class: 'sp-tag noshow', title: 'Ta sama osoba ma kilka rezerwacji tego dnia – sprawdź, czy jednej nie odwołać' }, `${cnt.get(key(x))} rezerwacje tego dnia`) : null,
           x.no_show ? h('span', { class: 'sp-tag noshow', title: 'Klient nie przyszedł i nie odwołał' }, 'nie przyszedł') : null,
           payTag(x)].filter(Boolean);
-        return h('div', { role: 'button', tabindex: '0', class: 'sp-item' + (x.status === 'cancelled' ? ' off' : ''), onclick: () => openMeeting(x.id, load), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMeeting(x.id, load); } } },
+        return h('div', { role: 'button', tabindex: '0', class: 'sp-item' + (x.status === 'cancelled' ? ' off' : ''), style: { '--pc': colorOf(who[0]) }, onclick: () => openMeeting(x.id, load), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMeeting(x.id, load); } } },
           h('span', { class: 'sp-time' }, x.all_day ? 'cały' : hm(x.start_at), h('small', {}, x.all_day ? 'dzień' : hm(x.end_at))),
           h('span', { class: 'sp-main' }, h('b', {}, x.private ? (x.title || 'Spotkanie') : (x.client_name || x.title)),
             h('small', {}, x.private ? null : mIco(x.mode), h('span', { class: 'sp-sub' }, sub)),
             tags.length ? h('span', { class: 'sp-tags' }, ...tags) : null),
-          x.mode === 'meet' && x.meet_url && x.status !== 'cancelled' ? h('a', { class: 'sp-join' + (joinNow ? ' now' : ''), href: x.meet_url, target: '_blank', rel: 'noopener', title: 'Dołącz do Google Meet', onclick: e => e.stopPropagation() }, joinNow ? 'Dołącz' : 'Meet') : null,
-          showAv ? h('span', { class: 'sp-avs' }, ...(mm.get(x.id) || []).map(memberById).filter(Boolean).map(avaChip)) : null);
+          whoChips(x),
+          x.mode === 'meet' && x.meet_url && x.status !== 'cancelled' ? h('a', { class: 'sp-join' + (joinNow ? ' now' : ''), href: x.meet_url, target: '_blank', rel: 'noopener', title: 'Dołącz do Google Meet', onclick: e => e.stopPropagation() }, joinNow ? 'Dołącz' : 'Meet') : null);
       })));
     }));
+  }
+  // widok tygodnia: siatka dni × godziny, kolory osób; przeciągnięcie po pustym miejscu = nowe spotkanie
+  function renderWeek(list) {
+    const H0 = 7, H1 = 21, PX = 46, days = Array.from({ length: 7 }, (_, i) => addDays(F.week, i));
+    const toMin = d => d.getHours() * 60 + d.getMinutes();
+    const fm = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+    const nav = h('div', { class: 'wk-nav' },
+      h('button', { type: 'button', class: 'btn btn-outline btn-sm', onclick: () => { F.week = mondayOf(today()); load(); } }, 'Dziś'),
+      h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Poprzedni tydzień', onclick: () => { F.week = addDays(F.week, -7); load(); } }, '‹'),
+      h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Następny tydzień', onclick: () => { F.week = addDays(F.week, 7); load(); } }, '›'),
+      h('b', {}, `${new Date(F.week + 'T12:00:00').toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' })} – ${new Date(addDays(F.week, 6) + 'T12:00:00').toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' })}`),
+      h('span', { class: 'small muted wk-hint' }, 'Przeciągnij po pustym polu, aby umówić spotkanie w tym czasie.'));
+    const head = h('div', { class: 'wk-h' }, h('div'), ...days.map(d => { const x = new Date(d + 'T12:00:00'); return h('div', { class: d === today() ? 'td' : '' }, DAYS[(x.getDay() + 6) % 7], h('b', {}, String(x.getDate()))); }));
+    const hours = h('div', { class: 'wk-hrs' }, ...Array.from({ length: H1 - H0 }, (_, i) => h('span', { style: { top: (i * PX) + 'px' } }, i ? `${H0 + i}:00` : '')));
+    const cols = days.map(d => {
+      const col = h('div', { class: 'wk-col' + (d === today() ? ' td' : ''), style: { height: ((H1 - H0) * PX) + 'px' } });
+      const evs = list.filter(x => !x.all_day && isoDay(new Date(x.start_at)) === d).map(x => ({ x, s: Math.max(H0 * 60, toMin(new Date(x.start_at))), e: Math.min(H1 * 60, toMin(new Date(x.end_at)) || 24 * 60) }));
+      // nakładające się spotkania obok siebie
+      evs.sort((a, b) => a.s - b.s).forEach((ev, i) => { const lanes = evs.slice(0, i).filter(o => o.e > ev.s); ev.lane = 0; while (lanes.some(o => o.lane === ev.lane)) ev.lane++; });
+      evs.forEach(ev => { ev.n = Math.max(...evs.filter(o => o.s < ev.e && o.e > ev.s).map(o => o.lane)) + 1; });
+      for (const { x, s, e, lane, n } of evs) {
+        const who = mm.get(x.id) || [];
+        col.append(h('div', { class: 'wk-ev' + (x.private ? ' priv' : '') + (new Date(x.end_at) < new Date() ? ' past' : ''), role: 'button', tabindex: '0',
+          style: { top: ((s / 60 - H0) * PX) + 'px', height: Math.max(20, (e - s) / 60 * PX - 2) + 'px', left: `calc(${lane / n * 100}% + 2px)`, width: `calc(${100 / n}% - 4px)`, '--pc': colorOf(who[0]) },
+          title: `${hm(x.start_at)}–${hm(x.end_at)} ${x.private ? x.title || 'Spotkanie' : x.client_name || x.title}`,
+          onclick: ev => { ev.stopPropagation(); openMeeting(x.id, load); }, onpointerdown: ev => ev.stopPropagation() },
+          h('b', {}, x.private ? (x.title || 'Spotkanie') : (x.client_name || x.title)),
+          h('span', {}, `${hm(x.start_at)}–${hm(x.end_at)}`, x.mode === 'meet' ? ' · Meet' : x.mode === 'office' ? ' · stacjonarnie' : x.mode === 'phone' ? ' · telefon' : ''),
+          who.length > 1 ? h('span', { class: 'wk-avs' }, ...who.map(memberById).filter(Boolean).map(avaChip)) : null));
+      }
+      if (d === today()) { const t = toMin(new Date()); if (t > H0 * 60 && t < H1 * 60) col.append(h('div', { class: 'wk-now', style: { top: ((t / 60 - H0) * PX) + 'px' } })); }
+      // przeciąganie: zaznacz od–do i otwórz „Umów spotkanie”
+      let a = null, selEl = null;
+      const at = e => { const r = col.getBoundingClientRect(); return Math.max(H0 * 60, Math.min(H1 * 60, Math.round(((e.clientY - r.top) / PX * 60 + H0 * 60) / 15) * 15)); };
+      col.addEventListener('pointerdown', e => { if (e.button !== 0 || e.pointerType === 'touch') return; e.preventDefault(); a = at(e); selEl = h('div', { class: 'wk-sel' }); col.append(selEl); col.setPointerCapture(e.pointerId); upd(a + 15); });
+      const upd = b => { const s0 = Math.min(a, b), e0 = Math.max(a, b, Math.min(a, b) + 15); selEl.style.top = ((s0 / 60 - H0) * PX) + 'px'; selEl.style.height = ((e0 - s0) / 60 * PX) + 'px'; selEl.textContent = `${fm(s0)}–${fm(e0)}`; selEl.dataset.s = s0; selEl.dataset.e = e0; };
+      col.addEventListener('pointermove', e => { if (a != null) upd(at(e)); });
+      col.addEventListener('pointerup', () => {
+        if (a == null) return; const s0 = +selEl.dataset.s, e0 = +selEl.dataset.e; a = null; selEl.remove();
+        if (d < today()) return toast('Nie można umówić spotkania w przeszłości', true);
+        openMeetingDialog({ day: d, from: fm(s0), to: fm(e0 - s0 <= 15 ? s0 + 60 : e0), members: F.people.length ? F.people.slice(0, 8) : undefined, onDone: load });
+      });
+      col.addEventListener('click', e => { if (e.pointerType === 'touch' || e.detail === 0) return; });
+      return col;
+    });
+    const allDay = list.filter(x => x.all_day);
+    put(box, h('div', { class: 'card wk' }, nav,
+      allDay.length ? h('div', { class: 'wk-all' }, h('span', { class: 'small muted' }, 'Cały dzień:'), ...allDay.map(x => h('button', { type: 'button', class: 'wk-allev', style: { '--pc': colorOf((mm.get(x.id) || [])[0]) }, onclick: () => openMeeting(x.id, load) }, x.title || 'Niedostępny', ' · ', new Date(x.start_at).toLocaleDateString('pl-PL', { day: 'numeric', month: 'numeric' })))) : null,
+      head, h('div', { class: 'wk-b' }, hours, ...cols)));
+    const b = box.querySelector('.wk-b'); if (b) b.scrollTop = Math.max(0, ((new Date().getHours() - H0 - 1) * PX));
   }
   await load();
   if (parts[1]) openMeeting(parts[1], load);
