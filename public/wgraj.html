@@ -8,9 +8,14 @@
   <title>Wgraj dokumenty · rdp.app</title>
   <link rel="icon" href="/favicon-v7.svg" type="image/svg+xml">
   <style>
-    @font-face{font-family:"Lora";src:url(/fonts/pdf/Lora-SemiBold.woff) format("woff");font-weight:500 700;font-display:swap}
-    :root{--ink:#16181D;--text:#2B2E35;--muted:#676B73;--line:#E3DFD8;--line-2:#CFC9BF;--accent:#7A5A37;--accent-bg:#F7F3EC;--paper-2:#F7F6F3;--btn:#1C1F26;--warn:#A3261B;--ok:#3E6B47;
-      --serif:"Lora",Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif}
+    @font-face{font-family:'RdpBank';src:url('/fonts/outfit/outfit-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:swap;unicode-range:U+0000-00FF, U+2000-206F, U+20AC}
+    @font-face{font-family:'RdpBank';src:url('/fonts/outfit/outfit-latin-ext-400-normal.woff2') format('woff2');font-weight:400;font-display:swap;unicode-range:U+0100-02FF, U+1E00-1EFF, U+20A0-20C0}
+    @font-face{font-family:'RdpBank';src:url('/fonts/outfit/outfit-latin-500-normal.woff2') format('woff2');font-weight:500;font-display:swap;unicode-range:U+0000-00FF, U+2000-206F, U+20AC}
+    @font-face{font-family:'RdpBank';src:url('/fonts/outfit/outfit-latin-ext-500-normal.woff2') format('woff2');font-weight:500;font-display:swap;unicode-range:U+0100-02FF, U+1E00-1EFF, U+20A0-20C0}
+    @font-face{font-family:'RdpBank';src:url('/fonts/outfit/outfit-latin-600-normal.woff2') format('woff2');font-weight:600;font-display:swap;unicode-range:U+0000-00FF, U+2000-206F, U+20AC}
+    @font-face{font-family:'RdpBank';src:url('/fonts/outfit/outfit-latin-ext-600-normal.woff2') format('woff2');font-weight:600;font-display:swap;unicode-range:U+0100-02FF, U+1E00-1EFF, U+20A0-20C0}
+        :root{--ink:#1A1A1A;--text:#333;--muted:#6B6B6B;--line:#E6E6E6;--line-2:#D4D4D4;--accent:#0F3B82;--accent-bg:#EEF3FB;--paper-2:#F5F5F5;--btn:#0F3B82;--warn:#A3261B;--ok:#3E6B47;
+      --serif:'RdpBank',system-ui,sans-serif;--sans:'RdpBank',system-ui,-apple-system,'Segoe UI',sans-serif}
     *{box-sizing:border-box}
     body{margin:0;background:#fff;color:var(--text);font:16.5px/1.6 var(--sans);min-height:100vh;-webkit-font-smoothing:antialiased}
     header{border-bottom:1px solid var(--line);padding:0 clamp(18px,5vw,36px)}

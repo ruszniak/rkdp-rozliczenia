@@ -96,6 +96,7 @@ export const RODO = [
 // historia zmian – od pierwszej wersji (najnowsze na górze)
 const NEWS = [
   ['2.16', '29 grudnia 2026', [
+    'Instrukcje i strony dla klientów (zawieszenie spółki, rejestracja w KRS, UPL-1, ZUS PEL, e-Urząd, wgrywanie dokumentów, regulamin) oraz instrukcje w Pomocy mają teraz wygląd jasnej wersji aplikacji: szare tło z błękitnym pasem, białe karty, nowa czcionka i granatowe przyciski. Przełącznik RKDP | M2 TAX w Klientach znów jest czytelny.',
     'Bezpłatne spotkanie ze strony (rkdp.pl, m2tax.pl, link) trwa teraz 15 minut zamiast 20.',
     'Spotkania: widok Tydzień (siatka dni i godzin – przeciągnij po pustym polu, żeby umówić), filtry osób (Wszyscy / Michał / Marcin / …) z kolorami, szukajka, filtry formy, źródła i rodzaju; przy każdym spotkaniu widać, kto je prowadzi. W oknie „Umów spotkanie” godzinę od–do zaznaczasz przeciągając w kalendarzu – także poza grafikiem (z ostrzeżeniem).',
     'Szata bliżej bankowości internetowej: neutralne szare tło z błękitnym pasem u góry, płaskie białe karty, nowa okrągła czcionka, zakładki z podkreśleniem (np. Moje / Cały zespół / Zakończone) i nowa stopka z linkami Co nowego, Pomoc i Kontakt.',

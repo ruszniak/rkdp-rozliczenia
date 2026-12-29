@@ -14,7 +14,7 @@ Gdy zmieniasz coś, co widzi użytkownik (nowa funkcja, inny przycisk, inna nazw
 Zrzuty ekranu: wersja demo (`public/demo`) + nakładka do zrzutów (folder `_shot`, poza repozytorium – nie commitować `public/_shot`).
 
 ## Wygląd stron dla klientów
-Strony z linków (podpis, UPL-1, wgrywanie, instrukcje, regulamin) mają wspólny styl w `public/umow/doc.css`: biała strona, nagłówki Lora (`/fonts/pdf/Lora-SemiBold.woff`), tekst czcionką systemową, cienkie linie, akcent brązowy #7A5A37, przyciski grafitowe. Bez emoji, gradientów, „pigułek”, ozdobnych teł i napisów WERSALIKAMI z rozstrzeleniem. Czcionki tylko z własnego serwera (bez Google Fonts). Oferta (`public/js/offers/offer.js`) – ten sam charakter.
+Strony z linków (instrukcje, podpis, UPL-1, wgrywanie, regulamin) mają wspólny styl w `public/umow/doc.css` – od XII 2026 jak jasna wersja aplikacji: szare tło #F2F2F2 z błękitnym pasem w pionowe pasy pod nagłówkiem, treść na białej karcie (zaokrąglenie ~22 px), czcionka Outfit (`/fonts/outfit`, font-family 'RdpBank'), tekst prawie czarny, granatowy akcent #0F3B82, przyciski granatowe z zaokrągleniem 8 px, ramki informacyjne jasnoniebieskie. Bez emoji i „pigułek”. Czcionki tylko z własnego serwera (bez Google Fonts). Podgląd uchwał/protokołów (`.protokol`) i dokumenty na papierze firmowym RKDP (oferta `public/js/offers/offer.js`, pisma) zostają w kroju dokumentu.
 
 ## Inne zasady
 - Komunikacja z właścicielem po polsku; nazwa aplikacji: rdp.app.

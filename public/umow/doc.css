@@ -101,3 +101,66 @@ footer .in{padding-block:22px 36px}
 @media (max-width:480px){header .brand>span{font-size:14.5px;padding-left:10px}main{padding-block:30px 44px}}
 .meta+.card-s .h{border-top:0;padding-top:0;margin-top:6px}
 .toc+h2{border-top:0;margin-top:30px;padding-top:6px}
+
+/* ===== XII 2026: strony dla klientów i instrukcje w jasnej szacie aplikacji rdp.app =====
+   szare tło z błękitnym pasem, biała karta z treścią, czcionka Outfit, granatowy akcent, płaskie elementy.
+   Podgląd uchwał/protokołów (.protokol) zostaje w kroju dokumentu (Times/Georgia). */
+@font-face{font-family:'RdpBank';src:url('/fonts/outfit/outfit-latin-300-normal.woff2') format('woff2');font-weight:300;font-display:swap;unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'RdpBank';src:url('/fonts/outfit/outfit-latin-ext-300-normal.woff2') format('woff2');font-weight:300;font-display:swap;unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'RdpBank';src:url('/fonts/outfit/outfit-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:swap;unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'RdpBank';src:url('/fonts/outfit/outfit-latin-ext-400-normal.woff2') format('woff2');font-weight:400;font-display:swap;unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'RdpBank';src:url('/fonts/outfit/outfit-latin-500-normal.woff2') format('woff2');font-weight:500;font-display:swap;unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'RdpBank';src:url('/fonts/outfit/outfit-latin-ext-500-normal.woff2') format('woff2');font-weight:500;font-display:swap;unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'RdpBank';src:url('/fonts/outfit/outfit-latin-600-normal.woff2') format('woff2');font-weight:600;font-display:swap;unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'RdpBank';src:url('/fonts/outfit/outfit-latin-ext-600-normal.woff2') format('woff2');font-weight:600;font-display:swap;unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF}
+
+html body{--ink:#1A1A1A;--text:#333;--muted:#6B6B6B;--line:#E6E6E6;--line-2:#D4D4D4;--accent:#0F3B82;--accent-2:#0A2C63;--accent-bg:#EEF3FB;--paper:#fff;--paper-2:#F5F5F5;--btn:#0F3B82;--app:'RdpBank',system-ui,-apple-system,'Segoe UI',sans-serif;
+  font-family:var(--app);font-size:16.5px;color:var(--text);
+  background:linear-gradient(to bottom,rgba(242,242,242,0) 0,rgba(242,242,242,0) 170px,#F2F2F2 360px),linear-gradient(90deg,#C7DAF7 0,#C7DAF7 19%,#D5E2F8 19%,#D5E2F8 59%,#E4ECF9 59%,#E4ECF9 100%) left 64px/100% 330px no-repeat,#F2F2F2}
+html body header{background:#fff;border-bottom:1px solid var(--line)}
+html body header .brand{font-weight:500}
+html body header .brand>span{border-left-color:var(--line)}
+html body header .appname,html body header a.back{font-weight:500}
+html body main{background:#fff;border-radius:22px;margin-top:28px;margin-bottom:36px;padding-block:40px 48px;padding-inline:clamp(18px,4.5vw,48px)}
+html body h1,html body h2,html body h3,html body .h,html body .hub b,html body .toc li::before,html body h2 .n,html body .steps li b,html body .gen legend{font-family:var(--app)}
+html body h1{font-weight:400;font-size:clamp(28px,4.2vw,40px);letter-spacing:-.015em;line-height:1.15}
+html body h2{font-weight:500;font-size:23px;letter-spacing:-.005em}
+html body h3{font-weight:500}
+html body strong,html body b{font-weight:600}
+html body .kicker{color:var(--accent);font-weight:500}
+html body a{color:var(--accent)}
+html body a:hover{color:var(--accent-2)}
+html body .box,html body .tip{background:#E8EFF9;border:0;border-radius:18px;padding:18px 22px}
+html body .warn{background:#FBEFEC;border:0;border-radius:18px;padding:18px 22px}
+html body .done{background:#EDF6EF;border:0;border-radius:18px}
+html body .tbl{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+html body th{background:#F5F5F5;font-weight:600;color:#555}
+html body .st th{background:#F5F5F5;font-weight:600}
+html body .form,html body .note-form{border:1px solid var(--line);border-radius:16px}
+html body .btn-p{background:var(--btn);border-color:var(--btn);border-radius:8px;font-weight:500}
+html body .btn-p:hover{background:var(--accent-2)}
+html body .btn-s{border-radius:8px;border-color:#CFCFCF;font-weight:500}
+html body .btn-s:hover{border-color:var(--accent);color:var(--accent)}
+html body .ways a{border-radius:14px;font-weight:500}
+html body .ways a:hover,html body .ways a.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+html body .drop{border-radius:14px}
+html body .drop:hover,html body .drop.over{border-color:var(--accent)}
+html body .steps li.on{color:var(--accent);border-bottom-color:var(--accent)}
+html body .steps li.ok{color:#2E7D4F;border-bottom-color:#2E7D4F}
+html body .steps>li::before{border-color:var(--accent)!important;color:var(--accent)!important;font-weight:500}
+html body .form-map{background:#F5F5F5!important;border:0!important;border-radius:16px!important}
+html body figure img{border:1px solid var(--line);border-radius:12px;box-shadow:none}
+html body figcaption{color:var(--muted)}
+html body .toc a{font-weight:500}
+html body .hub b{font-weight:500}
+html body kbd,html body .btn-i{font-family:var(--app);font-weight:500;border-radius:6px}
+html body .btn-i.pri{background:var(--btn);border-color:var(--btn)}
+html body .doc-view,html body .doc-view iframe{background:#EDEDED}
+html body .notes .n{border-left:0;border-radius:12px;background:#EEF3FB}
+html body footer{border-top:0;background:#fff;color:var(--muted)}
+html body footer .in{padding-block:22px 30px}
+html body input,html body select,html body textarea{font-family:var(--app)}
+@media (max-width:600px){html body main{border-radius:0;margin:0;padding-block:28px 40px}html body{background:#fff}}
+@media print{html body{background:#fff}html body main{border-radius:0;margin:0;padding:0}}
+html body .gen fieldset{border-color:var(--line);border-radius:16px}
+html body .gen input,html body .gen select,html body .gen textarea{border-radius:8px}
