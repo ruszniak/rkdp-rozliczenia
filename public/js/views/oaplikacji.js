@@ -96,6 +96,7 @@ export const RODO = [
 // historia zmian – od pierwszej wersji (najnowsze na górze)
 const NEWS = [
   ['2.16', '29 grudnia 2026', [
+    'Szata bliżej bankowości internetowej: neutralne szare tło z błękitnym pasem u góry, płaskie białe karty, nowa okrągła czcionka, zakładki z podkreśleniem (np. Moje / Cały zespół / Zakończone) i nowa stopka z linkami Co nowego, Pomoc i Kontakt.',
     'Komputer: menu (Pulpit, Praca, Dokumenty, Terminy i kontrola, Zarządzanie) jest w jednym pasku z logo, wyszukiwarką i Twoim profilem – więcej miejsca na treść.',
     'Menu poziome: rozwinięcie grupy zajmuje całą szerokość – przy każdym miejscu ikona, nazwa i krótki opis. W dawnym pasku u góry (Więcej) i w menu po lewej jest teraz przycisk powrotu do nowego układu („Nowy układ – menu poziome”).',
     'Nowy wygląd w stylu aplikacji bankowej: na komputerze biały pasek z wyszukiwarką i menu poziomym (Pulpit, Praca, Dokumenty, Terminy i kontrola, Zarządzanie – rozwijane), granatowe przyciski, białe karty; na Pulpicie u góry mała karta „Na skróty” i obok duży kalendarz (dni obok siebie), a pod spodem zadania zespołu. Motyw ciemny w granacie i indygo. Na telefonie u góry awatar i nazwa ekranu, a dolny pasek ma podpisy pod ikonami. Dawne menu po lewej można przywrócić: kliknij swoje imię u góry → „Menu po lewej stronie”.',

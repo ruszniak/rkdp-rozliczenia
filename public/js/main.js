@@ -463,11 +463,19 @@ function layout(active) {
         h('button', { class: 'btn btn-ghost btn-sm logout', onclick: logout, 'aria-label': 'Wyloguj' }, (() => { const i = h('span', { class: 'logout-ico', 'aria-hidden': 'true' }); i.innerHTML = TAB_ICONS.logout; return i; })(), h('span', { class: 'logout-txt' }, 'Wyloguj')))));
   document.body.classList.toggle('has-tabbar', true);
   const main = h('main', { class: 'wrap' });
-  const foot = h('footer', { class: 'wrap foot' },
-    mod === 'm2' || mod === 'partner' ? 'M2 TAX Doradcy Podatkowi Otręba Ruszniak sp. p.' : 'RKDP spółka doradztwa podatkowego sp. z o.o.',
-    ' · rdp.app · ', h('a', { href: '#/o-aplikacji' }, 'O aplikacji i RODO'), ' · wykonanie: ',
-    h('a', { href: 'https://ruszniak.io', target: '_blank', rel: 'noopener' }, 'druslak'),
-    h('div', { class: 'owner' }, `© ${new Date().getFullYear()} Właściciel oprogramowania: RKDP spółka doradztwa podatkowego sp. z o.o. Wszelkie prawa zastrzeżone. · `, h('a', { href: '#/regulamin' }, 'Regulamin')));
+  // stopka: po lewej firma i dokumenty, po prawej skróty z ikonami (jak w bankowości internetowej)
+  const fi = p => { const sp = h('span', { class: 'ft-ico', 'aria-hidden': 'true' }); sp.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`; return sp; };
+  const firm = mod === 'm2' || mod === 'partner' ? 'M2 TAX Doradcy Podatkowi Otręba Ruszniak sp. p.' : 'RKDP spółka doradztwa podatkowego sp. z o.o.';
+  const foot = h('footer', { class: 'foot' }, h('div', { class: 'wrap ft-in' },
+    h('div', { class: 'ft-l' },
+      h('span', {}, `© ${new Date().getFullYear()} ${firm}`),
+      h('a', { href: '#/regulamin' }, 'Regulamin'),
+      h('a', { href: '#/o-aplikacji' }, 'RODO'),
+      h('span', { class: 'ft-by' }, 'rdp.app · wykonanie: ', h('a', { href: 'https://ruszniak.io', target: '_blank', rel: 'noopener' }, 'druslak'))),
+    h('nav', { class: 'ft-r', 'aria-label': 'Stopka' },
+      h('a', { href: '#/o-aplikacji' }, fi('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'), 'Co nowego'),
+      h('a', { href: mod === 'partner' ? '/pomoc/partner/' : '/pomoc/' }, fi('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="m5.6 5.6 3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/>'), 'Pomoc'),
+      h('a', { href: mod === 'm2' || mod === 'partner' ? 'mailto:kancelaria@m2tax.pl' : 'mailto:kancelaria@rkdp.pl' }, fi('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'), 'Kontakt'))));
   pending = bankTop ? [bankTop, header, main, foot] : sideNav ? [sideNav, header, main, foot] : [header, main, foot];
   if (!routing) commit();
   return main;
