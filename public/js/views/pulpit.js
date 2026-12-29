@@ -253,6 +253,23 @@ const HELP_DZIS = `Dziś – Twoja lista na dzisiaj w jednym miejscu:
 
 const HELP_SPRAWY = `Sprawy – wszystko, co czeka na Ciebie: zadania, pytania klientów i terminy, pogrupowane według tego, co trzeba zrobić (do sprawdzenia, pytania, w toku, nowe, czeka na kogoś, terminy). Kliknij kartę, aby ją otworzyć; na telefonie przesuń kartę w lewo, aby zgłosić wykonanie. Administrator: etykieta „Zespół” – zadania całego zespołu według osób.`;
 
+// „Na skróty” – najczęstsze czynności jednym kliknięciem (komputer)
+function shortcutsCard(reload) {
+  const ic = p => { const sp = h('span', { 'aria-hidden': 'true' }); sp.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`; return sp; };
+  const T = [
+    ['Nowe zadanie', '<path d="M12 5v14M5 12h14"/>', () => import('./zlecenia.js').then(m => m.newZlecenie(reload))],
+    ['Umów spotkanie', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', () => import('../spotkania.js').then(m => m.openMeetingDialog({}))],
+    ['Informacja do klientów', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>', '#/informacje'],
+    ['Rozliczenia', '<path d="M9 11l3 3 7-7"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', '#/rozliczenia'],
+    ['Klienci', '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>', '#/klienci'],
+    ['Dokumenty i narzędzia', '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>', '#/dokumenty'],
+  ];
+  return h('section', { class: 'bk-short' }, h('h2', {}, 'Na skróty'),
+    h('div', { class: 'bk-tiles' }, ...T.map(([l, p, go]) => typeof go === 'string'
+      ? h('a', { class: 'bk-tile', href: go }, ic(p), l)
+      : h('button', { class: 'bk-tile', type: 'button', onclick: () => go().catch(fail) }, ic(p), l))));
+}
+
 export async function renderPulpit(main, params) {
   const period = defaultPeriod();
   const admin = state.me.role === 'admin';
@@ -302,7 +319,7 @@ export async function renderPulpit(main, params) {
       h('div', {}, h('p', { class: 'eyebrow' }, new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })), title,
         h('p', { class: 'sub' }, `Bieżący miesiąc rozliczeniowy: ${periodLabel(period).toLowerCase()}.`))),
     h('div', { class: 'pl-grid' },
-      h('aside', { class: 'pl-side' }, gcalAgendaCard()),
+      h('aside', { class: 'pl-side' }, shortcutsCard(() => renderPulpit(main, params)), gcalAgendaCard()),
       h('div', { class: 'pl-main' }, ...[
     ...teamBlocks({ zl }),
     dzis,

@@ -17,7 +17,7 @@ document.documentElement.classList.add('ui-v2');
 // liczniki przy pozycjach menu: zadania na Ciebie, nieprzeczytane rozmowy, braki danych klientów (odświeżane co najwyżej co minutę)
 let sideCnt = { t: 0, v: null };
 async function sideCounts(tries = 0) {
-  const nav = document.querySelector('.side-nav'); if (!state.me) return;
+  const nav = document.querySelector('.bk-nav') || document.querySelector('.side-nav'); if (!state.me) return;
   if (!nav) { if (tries < 30) setTimeout(() => sideCounts(tries + 1), 100); return; }
   if (!sideCnt.v || Date.now() - sideCnt.t > 60000) {
     const me = state.me.id, admin = state.me.role === 'admin', v = {};
@@ -32,9 +32,12 @@ async function sideCounts(tries = 0) {
     if (hasModule('rozliczenia')) try { const m = await import('./views/dane.js'); v.dane = [await m.countDataIssues(), false]; } catch { /* */ }
     sideCnt = { t: Date.now(), v };
   }
-  const put = (href, x) => { const a = nav.querySelector(`a.sn-item[href="${href}"]`); if (!a) return; a.querySelector('.sn-cnt')?.remove(); if (x && x[0]) a.append(h('span', { class: 'sn-cnt' + (x[1] ? ' hot' : '') }, x[0] > 99 ? '99+' : String(x[0]))); };
+  const put = (href, x) => { const a = nav.querySelector(`a.sn-item[href="${href}"],a.bk-pi[href="${href}"]`); if (!a) return; a.querySelector('.sn-cnt')?.remove(); if (x && x[0]) a.append(h('span', { class: 'sn-cnt' + (x[1] ? ' hot' : '') }, x[0] > 99 ? '99+' : String(x[0]))); };
   put('#/doradztwo/zadania', sideCnt.v.zad); put('#/zlecenia', sideCnt.v.zad); put('#/rozmowy', sideCnt.v.roz); put('#/dane', sideCnt.v.dane);
+  // menu poziome: kropka przy grupie, w której jest coś pilnego
+  nav.querySelectorAll('.bk-dd').forEach(d => d.classList.toggle('hot', !!d.querySelector('.sn-cnt.hot')));
 }
+const bankCounts = () => sideCounts();
 // logo w aplikacji: RKDP – granatowe (logotyp aplikacji), M2 TAX – zwykłe; w motywie ciemnym rozjaśniane w CSS
 const LIGHT_LOGO = src => src.replace('/logo-rkdp.png', '/logo-rdp.svg').replace('/m2tax-logo.png', '/logo-rdp.svg');
 // widoki wczytywane na żądanie – pierwszy ekran ładuje tylko potrzebny kod, reszta dociąga się w tle
@@ -188,26 +191,36 @@ function navDialog(mod, all) {
     } }, 'Zapisz')]);
 }
 
+const SIDE_GROUPS = [
+  ['', ['pulpit', 'm2:']],
+  ['Praca', ['rozliczenia', 'klienci', 'm2:klienci', 'm2:sprawy', 'm2:zadania', 'spotkania', 'rozmowy']],
+  ['Dokumenty', ['sprawozdania', 'm2:dokumenty', 'm2:zlecenia', 'm2:oferty', 'oferty', 'informacje']],
+  ['Terminy i kontrola', ['terminy', 'rok', 'aml', 'dane']],
+  ['Zarządzanie', ['urlopy', 'm2:czas', 'raport', 'koszty', 'zespol', 'bledy'], true],
+];
+const SIDE_BOTTOM = ['pomoc', 'zainstaluj', 'oaplikacji'];
+const SIDE_SHORT = { dane: 'Braki w danych', bledy: 'Dziennik błędów', 'm2:zadania': 'Zadania', zainstaluj: 'Aplikacja na telefon', spotkania: 'Spotkania', 'm2:dokumenty': 'Pisma procesowe', sprawozdania: 'Dokumenty', 'm2:czas': 'Czas pracy', informacje: 'Informacje do klientów', terminy: 'Kalendarz obowiązków', raport: 'Raport miesięczny', koszty: 'Koszt księgowych', zespol: 'Zespół i ustawienia' };
+const w8 = fn => setTimeout(fn, 40);
 let navCfgOpen = null;
 // menu po lewej na komputerze – domyślnie włączone; tryby: 'open' (rozwinięte), 'mini' (same ikony), 'auto' (ikony, rozwija się po najechaniu)
 // wybór zapisany na tym urządzeniu; „Menu u góry” przywraca dawny pasek
 const SIDE_MODES = ['open', 'mini', 'auto'];
 function sideMode() { try { const m = localStorage.getItem('rdp-side-mode'); return SIDE_MODES.includes(m) ? m : 'open'; } catch { return 'open'; } }
+// układ menu na komputerze: 'bank' (domyślny – biały pasek z menu poziomym), 'side' (menu po lewej), 'top' (dawny pasek)
+function navLayout() { try { const v = localStorage.getItem('rdp-nav-layout'); return ['bank', 'side', 'top'].includes(v) ? v : 'bank'; } catch { return 'bank'; } }
+function setNavLayout(v) { try { localStorage.setItem('rdp-nav-layout', v); localStorage.setItem('rdp-nav-top', v === 'top' ? '1' : '0'); } catch {} applySide(); route(); }
 function applySide() {
-  const el = document.documentElement, m = sideMode();
-  let top = false; try { top = localStorage.getItem('rdp-nav-top') === '1'; } catch {}
-  el.classList.toggle('sidebar-on', !top);
+  const el = document.documentElement, m = sideMode(), lay = navLayout();
+  const top = lay !== 'side';
+  el.classList.toggle('nav-bank', lay === 'bank');
   el.classList.toggle('side-mini', m !== 'open');
   el.classList.toggle('side-auto', m === 'auto');
 }
 function setSideMode(m) { try { localStorage.setItem('rdp-side-mode', m); } catch {} applySide(); }
-function setSideNav(on) {
-  try { localStorage.setItem('rdp-nav-top', on ? '0' : '1'); } catch {}
-  applySide(); route();
-}
+function setSideNav(on) { setNavLayout(on ? 'side' : 'bank'); }
 try {
   const q = new URLSearchParams(location.search).get('menu');
-  if (q === 'lewe') localStorage.setItem('rdp-nav-top', '0'); else if (q === 'gora') localStorage.setItem('rdp-nav-top', '1');
+  if (q === 'lewe') localStorage.setItem('rdp-nav-layout', 'side'); else if (q === 'gora') localStorage.setItem('rdp-nav-layout', 'top'); else if (q === 'bank') localStorage.setItem('rdp-nav-layout', 'bank');
 } catch {}
 applySide();
 function moreMenu(items, active) {
@@ -294,15 +307,7 @@ function layout(active) {
   const sideNav = (() => {
     if (jpkOnly || partner) return null;
     const all = [...M.tabs, ...moreAll].filter(x => x[2] !== 'logout' && x[2] !== 'navcfg');
-    const GROUPS = [
-      ['', ['pulpit', 'm2:']],
-      ['Praca', ['rozliczenia', 'klienci', 'm2:klienci', 'm2:sprawy', 'm2:zadania', 'spotkania', 'rozmowy']],
-      ['Dokumenty', ['sprawozdania', 'm2:dokumenty', 'm2:zlecenia', 'm2:oferty', 'oferty', 'informacje']],
-      ['Terminy i kontrola', ['terminy', 'rok', 'aml', 'dane']],
-      ['Zarządzanie', ['urlopy', 'm2:czas', 'raport', 'koszty', 'zespol', 'bledy'], true],
-    ];
-    const BOTTOM = ['pomoc', 'zainstaluj', 'oaplikacji'];
-    const SHORT = { dane: 'Braki w danych', bledy: 'Dziennik błędów', 'm2:zadania': 'Zadania', zainstaluj: 'Aplikacja na telefon', spotkania: 'Spotkania', 'm2:dokumenty': 'Pisma procesowe', sprawozdania: 'Dokumenty', 'm2:czas': 'Czas pracy', informacje: 'Informacje do klientów', terminy: 'Kalendarz obowiązków', raport: 'Raport miesięczny', koszty: 'Koszt księgowych', zespol: 'Zespół i ustawienia' };
+    const GROUPS = SIDE_GROUPS, BOTTOM = SIDE_BOTTOM, SHORT = SIDE_SHORT;
     const short = (l, k) => SHORT[k] || l.split(/ – | \(/)[0];
     const item = ([href, label, key]) => {
       const ico = h('span', { class: 'sn-ico', 'aria-hidden': 'true' }); ico.innerHTML = TAB_ICONS[key] || TAB_ICONS.default;
@@ -355,11 +360,75 @@ function layout(active) {
       })()));
   })();
   // partnerzy i konta tylko-JPK nie mają menu po lewej
-  if (sideNav) applySide(); else document.documentElement.classList.remove('sidebar-on', 'side-mini', 'side-auto');
+  if (sideNav) applySide(); else document.documentElement.classList.remove('sidebar-on', 'side-mini', 'side-auto', 'nav-bank');
+  // ---- układ „bank” (komputer): biały pasek – logo, wyszukiwarka, powiadomienia, osoba, Wyloguj; pod nim menu poziome z rozwijanymi grupami ----
+  const bankTop = sideNav && navLayout() === 'bank' ? (() => {
+    const all = [...M.tabs, ...moreAll].filter(x => x[2] !== 'logout' && x[2] !== 'navcfg');
+    const chev = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    const svg = (html, cls) => { const sp = h('span', { class: cls, 'aria-hidden': 'true' }); sp.innerHTML = html; return sp; };
+    const nav = h('nav', { class: 'bk-nav', 'aria-label': 'Menu' });
+    const closeAll = () => nav.querySelectorAll('.bk-dd.open').forEach(x => { x.classList.remove('open'); x.querySelector('.bk-ni')?.setAttribute('aria-expanded', 'false'); });
+    const used = new Set();
+    for (const [g, keys] of SIDE_GROUPS) {
+      const its = keys.map(k => all.find(x => x[2] === k)).filter(Boolean);
+      its.forEach(x => used.add(x[2]));
+      if (!its.length) continue;
+      if (!g) { its.forEach(x => nav.append(h('a', { href: x[0], class: 'bk-ni' + (active === x[2] ? ' on' : '') }, SIDE_SHORT[x[2]] || x[1].split(/ – | \(/)[0]))); continue; }
+      nav.append(bankGroup(g, its));
+    }
+    const rest = all.filter(x => !used.has(x[2]) && !SIDE_BOTTOM.includes(x[2]));
+    if (rest.length) nav.append(bankGroup('Inne', rest));
+    function bankGroup(g, its) {
+      const w = h('div', { class: 'bk-dd' + (its.some(x => x[2] === active) ? ' on' : '') });
+      const btn = h('button', { type: 'button', class: 'bk-ni', 'aria-haspopup': 'true', 'aria-expanded': 'false', onclick: e => {
+        e.stopPropagation(); const open = !w.classList.contains('open'); closeAll();
+        if (open) { w.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); setTimeout(() => document.addEventListener('click', function off(ev) { if (!w.contains(ev.target)) closeAll(); document.removeEventListener('click', off); }), 0); }
+      } }, g);
+      btn.insertAdjacentHTML('beforeend', chev);
+      const panel = h('div', { class: 'bk-panel' + (its.length > 3 ? ' two' : '') }, ...its.map(x => {
+        const i = svg(TAB_ICONS[x[2]] || TAB_ICONS.default, 'bk-pico');
+        return h('a', { href: x[0], class: 'bk-pi' + (active === x[2] ? ' on' : ''), 'data-k': x[2], onclick: () => closeAll() }, i, h('span', {}, SIDE_SHORT[x[2]] || x[1].split(/ – | \(/)[0]));
+      }));
+      w.append(btn, panel);
+      return w;
+    }
+    w8(() => bankCounts(nav));
+    const extra = SIDE_BOTTOM.map(k => all.find(x => x[2] === k)).filter(Boolean);
+    const lnk = (href, label) => h('a', { class: 'opt', href, onclick: () => closePop() }, label);
+    const meBtn = h('button', { type: 'button', class: 'bk-me', 'aria-haspopup': 'menu', title: me.email, onclick: () => openPop(meBtn, h('div', { class: 'sn-menu' },
+      h('div', { class: 'sn-menu-h' }, h('b', {}, me.full_name), h('span', { class: 'small muted' }, me.email)),
+      lnk('#/profil', 'Mój profil i powiadomienia'),
+      ...extra.map(x => lnk(x[0], SIDE_SHORT[x[2]] || x[1].split(/ – | \(/)[0])),
+      h('hr'),
+      h('button', { type: 'button', class: 'opt', onclick: () => { closePop(); toggleTheme(); } }, getTheme() === 'dark' ? 'Motyw jasny' : 'Motyw ciemny'),
+      h('button', { type: 'button', class: 'opt', onclick: () => { closePop(); setNavLayout('side'); } }, 'Menu po lewej stronie'),
+      h('button', { type: 'button', class: 'opt', onclick: () => { closePop(); setNavLayout('top'); } }, 'Dawny pasek u góry'),
+      h('hr'),
+      h('button', { type: 'button', class: 'opt sn-out', onclick: () => { closePop(); logout(); } }, 'Wyloguj'))) },
+      h('span', { class: 'avatar bk-av' }, ava(me)),
+      h('span', { class: 'bk-who' }, h('b', {}, me.full_name), h('small', {}, me.job_title || (mod === 'm2' ? 'M2 TAX' : 'RKDP'))),
+      svg(chev, 'bk-chev'));
+    const search = h('button', { type: 'button', class: 'bk-search', onclick: () => openCmdk() });
+    search.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Szukaj klienta, sprawy, dokumentu…</span><kbd>' + (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl') + ' K</kbd>';
+    const out = h('button', { type: 'button', class: 'bk-out', onclick: logout }, svg(TAB_ICONS.logout, 'bk-out-ico'), 'Wyloguj');
+    return h('header', { class: 'bk-top' },
+      h('div', { class: 'bk-r1' },
+        h('a', { href: M.home, class: 'bk-logo' }, h('img', { src: LIGHT_LOGO(M.logo), alt: M.alt })),
+        search,
+        h('div', { class: 'bk-right' },
+          jpkOnly ? null : timerPillEl(),
+          !jpkOnly && hasModule('rozliczenia') && mod === 'rkdp' ? unreadBadgeEl() : null,
+          !(me.attendance || me.role === 'admin' || me.attendance_scope) ? null : (() => { const i = h('a', { href: '#/obecnosc', class: 'bk-ic' + (active.endsWith('obecnosc') ? ' on' : ''), 'aria-label': 'Lista obecności', 'data-tip': 'Lista obecności' }); i.innerHTML = TAB_ICONS['m2:spotkania']; return i; })(),
+          meBtn, out)),
+      nav);
+  })() : null;
   const header = h('header', { class: 'site-header' },
     h('div', { class: 'wrap nav' },
       h('div', { class: 'nav-brand' },
         h('a', { href: M.home, class: 'brand-logo' }, h('img', { src: LIGHT_LOGO(M.logo), alt: M.alt })),
+        // telefon: awatar i nazwa ekranu (jak w aplikacjach bankowych)
+        jpkOnly ? null : h('a', { href: '#/profil', class: 'avatar ph-av', 'aria-label': 'Mój profil', style: { textDecoration: 'none' } }, ava(me)),
+        h('span', { class: 'ph-ttl' }, (() => { const x = [...M.tabs, ...moreAll].find(y => y[2] === active); return x ? (TAB_SHORT[x[2]] || SIDE_SHORT[x[2]] || x[1].split(/ – | \(/)[0]) : active === 'profil' ? 'Mój profil' : /wiecej$/.test(active) ? 'Więcej' : 'rdp.app'; })()),
         switcher),
       h('nav', { class: 'nav-links' },
         ...M.tabs.map(link),
@@ -388,7 +457,7 @@ function layout(active) {
     ' · rdp.app · ', h('a', { href: '#/o-aplikacji' }, 'O aplikacji i RODO'), ' · wykonanie: ',
     h('a', { href: 'https://ruszniak.io', target: '_blank', rel: 'noopener' }, 'druslak'),
     h('div', { class: 'owner' }, `© ${new Date().getFullYear()} Właściciel oprogramowania: RKDP spółka doradztwa podatkowego sp. z o.o. Wszelkie prawa zastrzeżone. · `, h('a', { href: '#/regulamin' }, 'Regulamin')));
-  pending = sideNav ? [sideNav, header, main, foot] : [header, main, foot];
+  pending = bankTop ? [bankTop, header, main, foot] : sideNav ? [sideNav, header, main, foot] : [header, main, foot];
   if (!routing) commit();
   return main;
 }
