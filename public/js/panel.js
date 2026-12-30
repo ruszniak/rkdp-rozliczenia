@@ -2,7 +2,7 @@
 // najbliższe terminy, monitoring. Lista pod spodem zostaje na miejscu.
 import { h, icon, toast, toastAction, fail, periodLabel, defaultPeriod, initials, ava } from './ui.js';
 import { sb, state, memberById, hasModule } from './store.js';
-import { STATUS, STATUS_ORDER, LEGAL_SHORT, VAT_SHORT, PIT_SHORT, CIT_SHORT, sectionOf } from './dict.js';
+import { STATUS, STATUS_ORDER, statusesFor, LEGAL_SHORT, VAT_SHORT, PIT_SHORT, CIT_SHORT, sectionOf } from './dict.js';
 import { CLIENT_COLS, todayIso, fmtShort, fmtFull, fetchSoft } from './data.js';
 import { obligationsInMonth, KINDS } from './obowiazki.js';
 import { openPop, closePop } from './pop.js';
@@ -73,7 +73,7 @@ export async function openClientPanel(id) {
       h('div', { class: 'cp-row' }, ts.map(t => {
         const e = byCode.get(t.code);
         return h('button', { class: 'cp-cell', type: 'button', 'data-tip': `${t.label}: ${STATUS[e.status].label}`,
-          onclick: ev => openPop(ev.currentTarget, [h('label', {}, t.label), STATUS_ORDER.map(s => h('button', { class: 'opt' + (e.status === s ? ' cur' : ''), onclick: () => { closePop(); set(e, s); } },
+          onclick: ev => openPop(ev.currentTarget, [h('label', {}, t.label), statusesFor(t.code).map(s => h('button', { class: 'opt' + (e.status === s ? ' cur' : ''), onclick: () => { closePop(); set(e, s); } },
             h('span', { class: `cb cb-${s}`, style: { width: '22px', height: '22px', fontSize: '12px' } }, STATUS[s].mark), s === 'todo' ? 'Wyczyść (do zrobienia)' : STATUS[s].label))]) },
         h('span', { class: `cb cb-${e.status === 'in_progress' ? 'todo' : e.status}` }, STATUS[e.status].mark), h('span', {}, t.code === 'pit_cit' ? (sectionOf(c) === 'kapitalowe' ? 'CIT' : 'PIT') : t.label));
       })));
@@ -126,8 +126,19 @@ export async function openClientPanel(id) {
       note?.notes || note?.questions ? h('div', { class: 'cp-note' }, note.notes ? h('p', {}, h('b', {}, 'Uwagi: '), note.notes) : null, note.questions ? h('p', {}, h('b', {}, 'Pytania: '), note.questions) : null) : null,
       files.length ? h('p', { class: 'muted small' }, `Załączniki w tym miesiącu: ${files.length}`) : null),
     showsZus(c) || c.hr_notes || c.hr_id ? sec('Kadry i ZUS', zusPanel(c)) : null,
-    c.notes?.trim() ? sec('Notatki stałe', h('div', { class: 'cp-note cp-notes' }, c.notes.trim()),
-      h('a', { class: 'small', href: `#/klient/${c.id}`, onclick: () => closePanel() }, 'Edytuj w karcie klienta →')) : null,
+    // notatki stałe – edycja od razu tutaj (zapis sam po chwili), bez wchodzenia w kartę klienta
+    sec('Notatki stałe', (() => {
+      const ta = h('textarea', { class: 'input cp-notes-ed', rows: Math.min(12, Math.max(3, (c.notes || '').split('\n').length + 1)), placeholder: 'Stałe uwagi o kliencie – widzi cały zespół' });
+      ta.value = c.notes || '';
+      const st = h('span', { class: 'small muted' });
+      let t0, last = ta.value;
+      const save = async () => { if (ta.value === last) return; st.textContent = 'Zapisywanie…';
+        const { error } = await sb.from('clients').update({ notes: ta.value.trim() || null }).eq('id', c.id);
+        if (error) { st.textContent = ''; return fail(error); } last = ta.value; c.notes = ta.value; st.textContent = 'Zapisano'; setTimeout(() => { if (st.textContent === 'Zapisano') st.textContent = ''; }, 1800); };
+      ta.addEventListener('input', () => { clearTimeout(t0); t0 = setTimeout(save, 900); });
+      ta.addEventListener('blur', () => { clearTimeout(t0); save(); });
+      return h('div', {}, ta, st);
+    })()),
     openReq.length ? sec('Prośby o dokumenty', ...openReq.map(r => h('div', { class: 'cp-li' }, h('span', {}, `${periodLabel(String(r.period).slice(0, 7))} · `, r.files_count ? h('b', { class: 'ok-t' }, `wgrano plików: ${r.files_count}`) : r.sent_at ? 'czeka na pliki' : 'nie wysłano'),
       h('button', { class: 'btn btn-ghost btn-sm', onclick: () => { navigator.clipboard?.writeText(uploadLink(r.token)); toast('Skopiowano link dla klienta'); } }, 'Kopiuj link')))) : null,
     sec('Najbliższe terminy', upcoming.length ? h('div', { class: 'cp-list' }, upcoming.map(o => h('div', { class: 'cp-li' }, h('span', {}, h('span', { class: 'kchip', style: `--k:${KINDS[o.kind].color}` }, KINDS[o.kind].short), ' ', o.label), h('b', {}, fmtShort(o.date)))))

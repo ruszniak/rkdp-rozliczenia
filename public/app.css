@@ -4560,3 +4560,8 @@ html:not(#_):not(#__) .firm-seg-b.on{background:#0F3B82!important;color:#fff!imp
 html:not(#_):not(#__) .firm-seg-b.on .firm-seg-n{color:#fff!important;opacity:.85}
 html[data-theme="dark"]:not(#_):not(#__) .firm-seg{background:#1A1B29!important;border-color:#2A2C3D}
 html[data-theme="dark"]:not(#_):not(#__) .firm-seg-b.on{background:#4D7FEA!important}
+/* ZUS: deklaracja robocza (zapisana w PUE, niewysłana) */
+html:not(#_) .cb-draft{background:#E8F0FD;border:1.5px solid #2F6FD6;color:#1D4FA8;font-weight:600}
+html:not(#_)[data-theme="dark"] .cb-draft{background:#1B2A4A;border-color:#5B8DEF;color:#A9C4FA}
+/* notatki stałe – edycja w panelu klienta */
+.cp-notes-ed{width:100%;min-height:72px;resize:vertical;font:inherit;font-size:13px;line-height:1.45;white-space:pre-wrap}

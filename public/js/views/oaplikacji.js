@@ -3,8 +3,8 @@ import { h } from '../ui.js';
 import { state } from '../store.js';
 import { TERMS_VERSION } from '../regulamin.js';
 
-export const APP_VERSION = '2.16';
-export const APP_DATE = '2026-12-29';
+export const APP_VERSION = '2.17';
+export const APP_DATE = '2026-12-30';
 const DOCS_DATE = '2 listopada 2026 r.';
 
 const OWNER = 'RKDP spółka doradztwa podatkowego sp. z o.o. z siedzibą w Ozorzycach (ul. Czereśniowa 28d, 55-010 Ozorzyce), KRS 0000812185, NIP 8992871126, REGON 384812329';
@@ -95,6 +95,11 @@ export const RODO = [
 
 // historia zmian – od pierwszej wersji (najnowsze na górze)
 const NEWS = [
+  ['2.17', '30 grudnia 2026', [
+    'Rozliczenia – ZUS: nowy stan kratki „Robocza w ZUS” (deklaracja zapisana w PUE, jeszcze niewysłana); „Zrobione” przy ZUS = zatwierdzona / wysłana.',
+    'Notatki stałe klienta można pisać od razu w szybkim podglądzie (kliknięcie nazwy klienta w Rozliczeniach) – zapisują się same.',
+    'Kadry/ZUS: filtr „Z wakacjami składkowymi” – widać od razu, kto ma wakacje w danym miesiącu.',
+  ]],
   ['2.16', '29 grudnia 2026', [
     'Rezerwacja spotkań pod linkiem (app.ruszniak.io/umow i osobiste linki doradców) w jasnej szacie aplikacji: szare tło z błękitnym pasem, białe karty, granatowe przyciski i wybór godziny. Okienka rezerwacji na rkdp.pl i m2tax.pl mają ten sam nowy układ (jasny pas, płaskie białe karty, prostokątne przyciski), ale w kolorach i krojach pism danej strony: rkdp.pl – krem, brąz i złoto, m2tax.pl – grafit i złoto.',
     'Instrukcje i strony dla klientów (zawieszenie spółki, rejestracja w KRS, UPL-1, ZUS PEL, e-Urząd, wgrywanie dokumentów, regulamin) oraz instrukcje w Pomocy mają teraz wygląd jasnej wersji aplikacji: szare tło z błękitnym pasem, białe karty, nowa czcionka i granatowe przyciski. Przełącznik RKDP | M2 TAX w Klientach znów jest czytelny.',

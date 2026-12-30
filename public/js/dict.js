@@ -5,10 +5,14 @@ export const STATUS = {
   in_progress:  { label: 'Do zrobienia',    mark: '',  color: '#FFFFFF' },
   missing_docs: { label: 'Brak dokumentów', mark: '!', color: '#E08A1E' },
   reminded:     { label: 'Wysłano przypomnienie', mark: '@', color: '#7B5FD6' },
+  draft:        { label: 'Robocza w ZUS',   mark: 'R', color: '#2F6FD6' },
   done:         { label: 'Zrobione',        mark: '✓', color: '#1F7A52' },
   na:           { label: 'Nie dotyczy',     mark: '–', color: '#D5DCE7' },
 };
 export const STATUS_ORDER = ['done', 'na', 'missing_docs', 'reminded', 'todo'];
+// przy ZUS dodatkowo „Robocza w ZUS” (deklaracja zapisana w PUE ZUS, jeszcze nie wysłana); „Zrobione” = zatwierdzona/wysłana
+export const statusesFor = (code) => /zus/i.test(code || '') ? ['done', 'draft', 'na', 'missing_docs', 'reminded', 'todo'] : STATUS_ORDER;
+export const statusLabel = (s, code) => s === 'done' && /zus/i.test(code || '') ? 'Zatwierdzona / wysłana' : STATUS[s]?.label;
 
 export const LEGAL_FORM = {
   jdg: 'JDG',

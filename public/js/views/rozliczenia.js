@@ -1,7 +1,7 @@
 import { AMOUNT_CODES, openAmounts } from '../kwoty.js';
 import { h, icon, infoTip, toast, toastAction, fail, periodLabel, shiftPeriod, defaultPeriod, downloadCsv, initials, printHtml, ava } from '../ui.js';
 import { sb, state, memberById, canEditClients } from '../store.js';
-import { STATUS, STATUS_ORDER, LEGAL_SHORT, sectionOf, deadlinesFor } from '../dict.js';
+import { STATUS, STATUS_ORDER, statusesFor, statusLabel, LEGAL_SHORT, sectionOf, deadlinesFor } from '../dict.js';
 import { downloadXlsx } from '../xlsx.js';
 import { openDocRequest } from '../prosba.js';
 import { openMessage } from '../wiadomosc.js';
@@ -104,7 +104,7 @@ export async function renderRozliczenia(main, params) {
   // wakacje składkowe w tym miesiącu (karta klienta → ZUS) – znaczek przy nazwie klienta
   const zusHoliday = new Set();
   sb.from('client_zus').select('client_id').eq('kind', 'wakacje').eq('valid_from', pdate)
-    .then(({ data }) => { (data || []).forEach(r => { zusHoliday.add(r.client_id); try { refreshRow(r.client_id); } catch { /* */ } }); }, () => {});
+    .then(({ data }) => { (data || []).forEach(r => { zusHoliday.add(r.client_id); try { refreshRow(r.client_id); } catch { /* */ } }); if (prefs.show === 'wakacje') try { onFilter(); } catch { /* */ } }, () => {});
 
   const tasksAll = state.taskTypes.filter(t => t.active);
   // trend rozliczeń z 6 miesięcy (dociągany w tle – nie opóźnia tabeli)
@@ -232,7 +232,7 @@ export async function renderRozliczenia(main, params) {
   const personSel = h('select', { class: 'select', 'aria-label': 'Osoba' });
   const showSel = h('select', { class: 'select', 'aria-label': 'Pokaż' },
     h('option', { value: '' }, 'Wszyscy klienci'), h('option', { value: 'nierozliczeni' }, 'Tylko do rozliczenia'),
-    h('option', { value: 'braki' }, 'Z brakiem dokumentów'), h('option', { value: 'uwagi' }, 'Z uwagami / pytaniami'));
+    h('option', { value: 'braki' }, 'Z brakiem dokumentów'), h('option', { value: 'uwagi' }, 'Z uwagami / pytaniami'), h('option', { value: 'wakacje' }, 'Z wakacjami składkowymi'));
   showSel.value = prefs.show;
   const exportBtn = h('button', { class: 'btn btn-outline btn-sm btn-ico', 'aria-label': 'Pobierz (Excel, CSV, PDF)', 'data-tip': 'Pobierz tabelę – Excel, CSV, PDF', onclick: (ev) => exportMenu(ev.currentTarget) }, icon('download'));
   const ICON_LAYOUT = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/></svg>';
@@ -308,7 +308,7 @@ export async function renderRozliczenia(main, params) {
   showSel.addEventListener('change', onFilter);
 
   const legend = h('div', { class: 'legend' },
-    ['done', 'na', 'missing_docs', 'reminded', 'todo'].map(s => h('span', {}, h('span', { class: `cb cb-${s}` }, STATUS[s].mark), STATUS[s].label)),
+    ['done', 'draft', 'na', 'missing_docs', 'reminded', 'todo'].map(s => h('span', {}, h('span', { class: `cb cb-${s}` }, STATUS[s].mark), STATUS[s].label)),
     h('span', {}, h('span', { class: 'cb cb-todo cb-pill cb-pill-saved' }, '2 509,00'), 'kwota zapisana'),
     h('span', {}, h('span', { class: 'cb cb-done cb-pill cb-pill-sent' }, '✓ 2 509,00'), 'kwota wysłana klientowi'),
     infoTip('Kliknij kratkę, aby zmienić status. Najedź na nagłówek kolumny, aby zobaczyć opis.\nKlawiatura: strzałki – przejście, spacja – zrobione, N – nie dotyczy, B – brak dokumentów.\nCtrl/⌘ + klik – zaznaczenie wielu kratek naraz.', 'Jak zaznaczać'));
@@ -423,6 +423,7 @@ export async function renderRozliczenia(main, params) {
       if (prefs.show === 'rewizor' && (byClient.get(c.id)?.get('ksiegowanie')?.status !== 'done' || isSettled(c, area))) return false;   // Rewizor zrobiony, klient jeszcze nierozliczony
       if (prefs.show === 'braki' && !hasMissing(c, area)) return false;
       if (prefs.show === 'uwagi' && !hasNote(c)) return false;
+      if (prefs.show === 'wakacje' && !zusHoliday.has(c.id)) return false;
       if (prefs.show === 'do_wyslania' && !pendingSend(c, area)) return false;
       if (prefs.show === 'z_prac' && c.has_employees !== true) return false;
       if (prefs.show === 'jdg_bez' && !(c.has_employees === false && sectionOf(c) === 'osobowe')) return false;
@@ -436,7 +437,7 @@ export async function renderRozliczenia(main, params) {
     const st = STATUS[entry.status];
     const who = entry.updated_by && entry.updated_by !== 'system'
       ? (state.members.find(m => m.email === entry.updated_by)?.short_name || entry.updated_by) : null;
-    const tip = `${headerLabel}: ${st.label}` + (entry.amount != null ? `\nKwota: ${(+entry.amount).toLocaleString('pl-PL', { minimumFractionDigits: 2 })} zł${entry.due_date ? ', termin ' + entry.due_date.split('-').reverse().join('.') : ''}` : '') + (who ? `\nZmienił(a): ${who}, ${new Date(entry.updated_at).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : '');
+    const tip = `${headerLabel}: ${statusLabel(entry.status, entry.task_code)}` + (entry.amount != null ? `\nKwota: ${(+entry.amount).toLocaleString('pl-PL', { minimumFractionDigits: 2 })} zł${entry.due_date ? ', termin ' + entry.due_date.split('-').reverse().join('.') : ''}` : '') + (who ? `\nZmienił(a): ${who}, ${new Date(entry.updated_at).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : '');
     // kwota przy kratce (VAT, PIT/CIT, ZUS, PIT-4): wpisana, a jeszcze nie podana klientowi = złota kratka „zł”; podana = zwykłe „Zrobione”; kwota pod kratką
     const amt = entry.amount != null && AMOUNT_CODES.includes(entry.task_code) && entry.status !== 'na';
     // kwota w kratce: zapisana (niewysłana) = jasna z kwotą; wysłana / zrobiona = kolorowa z ✓ i kwotą
@@ -637,9 +638,9 @@ export async function renderRozliczenia(main, params) {
     const opts = [['', 'Wszyscy klienci'], ['nierozliczeni', 'Tylko nierozliczeni'],
       ['do_wyslania', prefs.area === 'kadry' ? 'ZUS do wysłania' : 'JPK VAT do wysłania'],
       ['braki', 'Z brakiem dokumentów'], ['uwagi', 'Z uwagami / pytaniami']];
-    if (prefs.area === 'kadry') opts.push(['z_prac', 'Firmy z pracownikami'], ['jdg_bez', 'JDG bez pracowników']);
+    if (prefs.area === 'kadry') opts.push(['z_prac', 'Firmy z pracownikami'], ['jdg_bez', 'JDG bez pracowników'], ['wakacje', 'Z wakacjami składkowymi']);
     if (prefs.area === 'ksiegowosc') opts.push(['rewizor', 'Rewizor zrobiony, klient nierozliczony']);
-    if (prefs.area !== 'kadry' && ['z_prac', 'jdg_bez'].includes(prefs.show)) prefs.show = '';
+    if (prefs.area !== 'kadry' && ['z_prac', 'jdg_bez', 'wakacje'].includes(prefs.show)) prefs.show = '';
     if (prefs.area !== 'ksiegowosc' && prefs.show === 'rewizor') prefs.show = '';
     showSel.replaceChildren(...opts.map(([v, l]) => h('option', { value: v }, l)));
     showSel.value = prefs.show;
@@ -680,6 +681,7 @@ export async function renderRozliczenia(main, params) {
       if (prefs.show === 'nierozliczeni' && !ms.some(yearOpen)) return false;
       if (prefs.show === 'braki' && !ms.some(e => ['missing_docs', 'reminded'].includes(e.status))) return false;
       if (prefs.show === 'uwagi' && !hasNote(c)) return false;
+      if (prefs.show === 'wakacje' && !zusHoliday.has(c.id)) return false;
       return true;
     }).sort((a, b) => (a.status === 'aktywny' ? 0 : 1) - (b.status === 'aktywny' ? 0 : 1) || a.name.localeCompare(b.name, 'pl'));
   };
@@ -881,10 +883,10 @@ export async function renderRozliczenia(main, params) {
 
   function statusMenu(anchor, entry, label) {
     openPop(anchor, [h('label', {}, label),
-      STATUS_ORDER.map(s => h('button', { class: 'opt' + (entry.status === s ? ' cur' : ''), role: 'menuitem',
+      statusesFor(entry.task_code).map(s => h('button', { class: 'opt' + (entry.status === s ? ' cur' : ''), role: 'menuitem',
         onclick: () => { closePop(); if (entry.status !== s) setStatus(entry, s); } },
       h('span', { class: `cb cb-${s}`, style: { width: '22px', height: '22px', fontSize: '12px' } }, STATUS[s].mark),
-      s === 'todo' ? 'Wyczyść (do zrobienia)' : STATUS[s].label)),
+      s === 'todo' ? 'Wyczyść (do zrobienia)' : statusLabel(s, entry.task_code))),
       AMOUNT_CODES.includes(entry.task_code) && !entry._pe ? h('button', { class: 'opt', role: 'menuitem', onclick: () => { closePop(); openAmounts({ client: clientMap.get(entry.client_id), period, entries: byClient.get(entry.client_id) || new Map(), onDone: () => refreshRow(entry.client_id) }); } },
         h('span', { class: 'cb', style: { width: '22px', height: '22px', fontSize: '12px' } }, 'zł'), entry.amount != null ? `Kwoty do zapłaty (${(+entry.amount).toLocaleString('pl-PL', { minimumFractionDigits: 2 })} zł)…` : 'Kwoty do zapłaty – wyślij klientowi…') : null]);
   }

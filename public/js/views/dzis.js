@@ -2,7 +2,7 @@
 // zgłoszenia, terminy obowiązków w 7 dni, braki dokumentów z prośbą do klienta, terminy spraw M2, monitoring.
 import { h, icon, toast, toastAction, fail, periodLabel, defaultPeriod } from '../ui.js';
 import { sb, state, hasModule } from '../store.js';
-import { STATUS, STATUS_ORDER, sectionOf } from '../dict.js';
+import { STATUS, STATUS_ORDER, statusesFor, sectionOf } from '../dict.js';
 import { fetchAll, fetchSoft, loadClients, todayIso, addDays, fmtShort, weekday } from '../data.js';
 import { obligationsInMonth, obligationStatus, KINDS } from '../obowiazki.js';
 import { TK_OPEN, statusTag, dueTag } from './zgloszenia.js';
@@ -93,7 +93,7 @@ export async function renderDzis(box, D, { lite = false, hide = new Set() } = {}
     return row;
   }
   function menu(anchor, x) {
-    openPop(anchor, [h('label', {}, `${x.t.label} – ${x.c.name}`), STATUS_ORDER.map(s => h('button', { class: 'opt' + (x.e.status === s ? ' cur' : ''), onclick: () => { closePop(); setSt(x, s); } },
+    openPop(anchor, [h('label', {}, `${x.t.label} – ${x.c.name}`), statusesFor(x.t.code).map(s => h('button', { class: 'opt' + (x.e.status === s ? ' cur' : ''), onclick: () => { closePop(); setSt(x, s); } },
       h('span', { class: `cb cb-${s}`, style: { width: '22px', height: '22px', fontSize: '12px' } }, STATUS[s].mark), s === 'todo' ? 'Wyczyść (do zrobienia)' : STATUS[s].label))]);
   }
   async function setSt(x, s, silent) {
