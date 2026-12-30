@@ -3,6 +3,7 @@ import { h, icon, infoTip, toast, toastAction, fail, periodLabel, shiftPeriod, d
 import { sb, state, memberById, canEditClients } from '../store.js';
 import { STATUS, STATUS_ORDER, statusesFor, statusLabel, LEGAL_SHORT, sectionOf, deadlinesFor } from '../dict.js';
 import { downloadXlsx } from '../xlsx.js';
+import { showsZus } from '../zus.js';
 import { openDocRequest } from '../prosba.js';
 import { openMessage } from '../wiadomosc.js';
 import { celebrate } from '../efekty.js';
@@ -102,9 +103,32 @@ export async function renderRozliczenia(main, params) {
     return q.then(({ data }) => { if (cid) taskCount.delete(cid); else taskCount.clear(); (data || []).forEach(r => taskCount.set(r.client_id, (taskCount.get(r.client_id) || 0) + 1)); }, () => {}); };
   loadTaskCount().then(() => taskCount.forEach((_, id) => { try { refreshRow(id); } catch { /* */ } }));
   // wakacje składkowe w tym miesiącu (karta klienta → ZUS) – znaczek przy nazwie klienta
+  // + kolumna „Wakacje ZUS” w widoku Kadry/ZUS: w tym miesiącu / w innym miesiącu roku / brak (z możliwością wpisania)
   const zusHoliday = new Set();
-  sb.from('client_zus').select('client_id').eq('kind', 'wakacje').eq('valid_from', pdate)
-    .then(({ data }) => { (data || []).forEach(r => { zusHoliday.add(r.client_id); try { refreshRow(r.client_id); } catch { /* */ } }); if (prefs.show === 'wakacje') try { onFilter(); } catch { /* */ } }, () => {});
+  const holYear = new Map(); // client_id -> { id, valid_from } (wakacje w roku tego miesiąca)
+  const MON_R = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+  const yr = pdate.slice(0, 4);
+  sb.from('client_zus').select('id,client_id,valid_from').eq('kind', 'wakacje').gte('valid_from', yr + '-01-01').lte('valid_from', yr + '-12-31')
+    .then(({ data }) => { (data || []).forEach(r => { holYear.set(r.client_id, r); if (r.valid_from === pdate) zusHoliday.add(r.client_id); try { refreshRow(r.client_id); } catch { /* */ } }); if (prefs.show === 'wakacje') try { onFilter(); } catch { /* */ } }, () => {});
+  function holidayCell(c) {
+    const r = holYear.get(c.id);
+    if (r && r.valid_from === pdate) {
+      return h('button', { type: 'button', class: 'badge zus-hol hol-btn', 'data-tip': 'Wakacje składkowe w tym miesiącu – bez składek społecznych właściciela (zdrowotna płatna). Kliknij, aby zmienić.',
+        onclick: ev => openPop(ev.currentTarget, [h('label', {}, `Wakacje składkowe – ${c.name}`),
+          h('button', { class: 'opt', role: 'menuitem', onclick: async () => { closePop();
+            const { error } = await sb.from('client_zus').delete().eq('id', r.id);
+            if (error) return fail(error);
+            holYear.delete(c.id); zusHoliday.delete(c.id); refreshRow(c.id); toast('Usunięto wakacje składkowe z tego miesiąca'); } }, 'Usuń wakacje z tego miesiąca')]) }, 'wakacje');
+    }
+    if (r) return h('span', { class: 'small muted', 'data-tip': `Wakacje składkowe w ${yr} r. wykorzystane w miesiącu ${MON_R[+r.valid_from.slice(5, 7) - 1]}` }, `w ${MON_R[+r.valid_from.slice(5, 7) - 1]}`);
+    if (!showsZus(c)) return h('span', { class: 'muted small' }, '·');
+    return h('button', { type: 'button', class: 'hol-add', 'aria-label': `Wpisz wakacje składkowe w tym miesiącu – ${c.name}`, 'data-tip': 'Wpisz wakacje składkowe w tym miesiącu (raz w roku)',
+      onclick: async ev => { const b = ev.currentTarget; b.disabled = true;
+        const { data: ne, error } = await sb.from('client_zus').insert({ client_id: c.id, kind: 'wakacje', valid_from: pdate }).select('id,client_id,valid_from').single();
+        b.disabled = false;
+        if (error) return /client_zus_wakacje_rok|duplicate/.test(error.message || '') ? toast('W tym roku wakacje są już wpisane (można raz w roku)', true) : fail(error);
+        holYear.set(c.id, ne); zusHoliday.add(c.id); refreshRow(c.id); toast('Zapisano wakacje składkowe: ' + periodLabel(period)); } }, '+');
+  }
 
   const tasksAll = state.taskTypes.filter(t => t.active);
   // trend rozliczeń z 6 miesięcy (dociągany w tle – nie opóźnia tabeli)
@@ -523,9 +547,10 @@ export async function renderRozliczenia(main, params) {
         h('div', { class: 'meta' }, h('span', { class: 'badge' }, LEGAL_SHORT[c.legal_form] || '?'),
           c.status !== 'aktywny' ? h('span', { class: 'badge warn' }, c.status === 'zawieszony' ? 'zawieszony' : 'zakończony') : null,
           h('button', { type: 'button', class: 'ph-cam', 'aria-label': `Zdjęcie dokumentu – ${c.name}`, onclick: () => photoDoc(c) }, '📷'),
-          zusHoliday.has(c.id) ? h('span', { class: 'badge zus-hol', 'data-tip': 'Wakacje składkowe w tym miesiącu – bez składek społecznych właściciela (zdrowotna płatna)' }, 'wakacje ZUS') : null))),
+          zusHoliday.has(c.id) && area !== 'kadry' ? h('span', { class: 'badge zus-hol', 'data-tip': 'Wakacje składkowe w tym miesiącu – bez składek społecznych właściciela (zdrowotna płatna)' }, 'wakacje ZUS') : null))),
       h('td', { class: 'c-person' }, personCell(c, area)),
       area === 'kadry' ? h('td', {}, employeesCell(c)) : null,
+      area === 'kadry' ? h('td', { class: 'c-hol', 'data-label': 'Wakacje ZUS' }, holidayCell(c)) : null,
       cols.map(col => h('td', { class: 'c-task', 'data-label': col.label }, (col.applies_to && col.applies_to !== 'all' && col.applies_to !== sectionOf(c))
         ? h('span', { class: 'muted small', 'data-tip': 'Nie dotyczy tej formy' }, '·')
         : checkbox(byClient.get(c.id)?.get(col.code), col, col.label))),
@@ -580,6 +605,7 @@ export async function renderRozliczenia(main, params) {
       h('th', { class: 'c-name' }, 'Klient'),
       h('th', { class: 'c-person' }, AREAS[area].personLabel),
       area === 'kadry' ? h('th', { 'data-tip': 'Czy firma zatrudnia pracowników lub zleceniobiorców' }, 'Pracownicy') : null,
+      area === 'kadry' ? h('th', { class: 'c-hol', 'data-tip': 'Wakacje składkowe właściciela w tym miesiącu (+ = wpisz; „w XI” = wykorzystane w innym miesiącu roku)' }, 'Wakacje ZUS') : null,
       cols.map(col => h('th', { class: 'c-task' + (col.counts_to_settled === false ? ' optional' : ''), 'data-tip': (col.description || col.label) + (col.counts_to_settled === false ? '\nNie wpływa na status „Klient rozliczony”.' : '') },
         col.label, (() => { const st = stat(col); return [h('span', { class: 'sub' }, st.txt + (col.counts_to_settled === false ? ' · info' : '')),
           h('span', { class: 'colbar' + (st.pct === 100 ? ' full' : ''), 'aria-hidden': 'true' }, h('i', { style: { width: st.pct + '%' } }))]; })())),

@@ -98,7 +98,7 @@ const NEWS = [
   ['2.17', '30 grudnia 2026', [
     'Rozliczenia – ZUS: nowy stan kratki „Robocza w ZUS” (deklaracja zapisana w PUE, jeszcze niewysłana); „Zrobione” przy ZUS = zatwierdzona / wysłana.',
     'Notatki stałe klienta można pisać od razu w szybkim podglądzie (kliknięcie nazwy klienta w Rozliczeniach) – zapisują się same.',
-    'Kadry/ZUS: filtr „Z wakacjami składkowymi” – widać od razu, kto ma wakacje w danym miesiącu.',
+    'Kadry/ZUS: kolumna „Wakacje ZUS” – w każdym miesiącu widać, kto ma wakacje składkowe (i kto wykorzystał je w innym miesiącu); „+” wpisuje wakacje od razu z tabeli. Do tego filtr „Z wakacjami składkowymi”.',
   ]],
   ['2.16', '29 grudnia 2026', [
     'Rezerwacja spotkań pod linkiem (app.ruszniak.io/umow i osobiste linki doradców) w jasnej szacie aplikacji: szare tło z błękitnym pasem, białe karty, granatowe przyciski i wybór godziny. Okienka rezerwacji na rkdp.pl i m2tax.pl mają ten sam nowy układ (jasny pas, płaskie białe karty, prostokątne przyciski), ale w kolorach i krojach pism danej strony: rkdp.pl – krem, brąz i złoto, m2tax.pl – grafit i złoto.',

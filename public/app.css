@@ -4565,3 +4565,8 @@ html:not(#_) .cb-draft{background:#E8F0FD;border:1.5px solid #2F6FD6;color:#1D4F
 html:not(#_)[data-theme="dark"] .cb-draft{background:#1B2A4A;border-color:#5B8DEF;color:#A9C4FA}
 /* notatki stałe – edycja w panelu klienta */
 .cp-notes-ed{width:100%;min-height:72px;resize:vertical;font:inherit;font-size:13px;line-height:1.45;white-space:pre-wrap}
+/* Kadry/ZUS – kolumna „Wakacje ZUS” */
+.grid th.c-hol,.grid td.c-hol{text-align:center;white-space:nowrap;width:92px}
+.hol-btn{cursor:pointer;border:0;font:inherit}
+.hol-add{width:26px;height:26px;border-radius:7px;border:1.5px dashed var(--line-2,#CBD2DC);background:transparent;color:var(--label,#64748B);font-size:15px;line-height:1;cursor:pointer}
+.hol-add:hover{border-color:#0F3B82;color:#0F3B82}
