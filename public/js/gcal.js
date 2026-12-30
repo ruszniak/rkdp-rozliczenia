@@ -17,6 +17,13 @@ const put = (el, ...kids) => el.replaceChildren(...kids.flat(Infinity).filter(x 
 const LS = k => `rkdp_gc_${state.me?.id || 'x'}_${k}`;
 const lsGet = (k, maxAge) => { try { const v = JSON.parse(localStorage.getItem(LS(k)) || 'null'); return v && Date.now() - v.t < maxAge ? v.d : null; } catch { return null; } };
 const lsSet = (k, d) => { try { localStorage.setItem(LS(k), JSON.stringify({ t: Date.now(), d })); } catch { /* */ } };
+// wydarzenia z Kalendarza Google dla tygodnia (widok tygodnia w Spotkaniach)
+// (days liczone też od dziś – działa również ze starszą wersją funkcji, która nie zna parametru „from”)
+export const gcalWeek = (from, member) => {
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const ahead = Math.round((new Date(from + 'T00:00:00') - t0) / 86400000) + 8;
+  return call('events', { days: Math.min(31, Math.max(8, ahead)), from, ...(member ? { member } : {}) }).then(r => r.items || []);
+};
 let statusP = null;
 const fetchStatus = () => call('status').then(st => { lsSet('st', st); return st; });
 export const gcalStatus = (fresh = false) => {

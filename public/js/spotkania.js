@@ -646,7 +646,7 @@ export async function renderSpotkania(main, parts = [], params) {
         !extraPeople && people().length > adv.length ? h('button', { type: 'button', class: 'sp-pp ghost', onclick: () => { extraPeople = true; drawFilt(); } }, '+ zespół') : null),
       h('div', { class: 'sp-frow' }, search,
         sel('mode', [['', 'Każda forma'], ['meet', 'Google Meet'], ['office', 'Stacjonarnie'], ['phone', 'Telefon']], 'Forma'),
-        sel('src', [['', 'Każde źródło'], ['rkdp', 'Strona rkdp.pl'], ['m2tax', 'Strona m2tax.pl'], ['app', 'Umówione w aplikacji'], ['link', 'Z linku']], 'Źródło'),
+        sel('src', [['', 'Każde źródło'], ['rkdp', 'Strona rkdp.pl'], ['m2tax', 'Strona m2tax.pl'], ['app', 'Umówione w aplikacji'], ['link', 'Z linku'], ['google', 'Tylko Kalendarz Google (tydzień)']], 'Źródło'),
         sel('kind', [['', 'Z klientem i wewnętrzne'], ['klient', 'Tylko z klientem'], ['wew', 'Tylko wewnętrzne'], ['bezplatne', 'Bezpłatne'], ['platne', 'Płatne']], 'Rodzaj'),
         (F.mode || F.src || F.kind || F.people.length) ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => { F.mode = F.src = F.kind = ''; F.people = []; search.value = ''; F.q = ''; keep(); drawFilt(); render(); } }, 'Wyczyść filtry') : null));
   };
@@ -734,8 +734,47 @@ export async function renderSpotkania(main, parts = [], params) {
     }));
   }
   // widok tygodnia: siatka dni × godziny, kolory osób; przeciągnięcie po pustym miejscu = nowe spotkanie
+  // Kalendarz Google w widoku tygodnia: wydarzenia osób z filtra (albo moje + udostępnione mi), bez dublowania spotkań z aplikacji
+  const gcache = new Map(); // `${member}|${week}` -> items | Promise
+  let gcalSt; // undefined = jeszcze nie sprawdzono, null = brak Kalendarza Google
+  const gcalMembers = () => {
+    if (!gcalSt) return [];
+    const me = state.me?.id;
+    const want = F.people.length ? F.people : [me, ...gcalSt.shared];
+    return [...new Set(want)].filter(id => id === me ? gcalSt.me : (gcalSt.shared.includes(String(id)) || isAdmin())).slice(0, 6);
+  };
+  function gcalFor(week, list, redraw) {
+    const out = [];
+    let pending = false;
+    if (gcalSt === undefined) {
+      gcalSt = null;
+      import('./gcal.js').then(g => g.gcalStatus()).then(st => { gcalSt = st.configured ? { me: !!st.connected, shared: (st.shared || []).map(x => String(x.id)) } : null; if (gcalSt) redraw(); }).catch(() => {});
+      return out;
+    }
+    const who = gcalMembers();
+    const low = t => String(t || '').toLowerCase();
+    for (const m of who) {
+      const k = m + '|' + week, v = gcache.get(k);
+      if (v === undefined) {
+        pending = true;
+        gcache.set(k, import('./gcal.js').then(g => g.gcalWeek(week, m === state.me?.id ? null : m)).then(items => { gcache.set(k, items); }, () => { gcache.set(k, []); }));
+      } else if (Array.isArray(v)) {
+        for (const e of v) {
+          if (!e.start) continue;
+          const s = Date.parse(e.start);
+          // spotkanie z aplikacji jest już w siatce – pomijamy jego kopię z Google
+          if (!e.allDay && list.some(x => Date.parse(x.start_at) === s && (low(e.title).includes(low(x.client_name || '@@')) || low(e.title).includes(low(x.title || '@@')) || low(e.title).includes('spotkanie')))) continue;
+          if (out.some(o => o.g.id === e.id)) { out.find(o => o.g.id === e.id).who.push(m); continue; }
+          out.push({ g: e, who: [m] });
+        }
+      }
+    }
+    if (pending) Promise.all([...gcache.values()].filter(v => v instanceof Promise)).then(() => { if (F.week === week && F.view === 'tydzien') redraw(); });
+    return out;
+  }
   function renderWeek(list) {
     const H0 = 7, H1 = 21, PX = 46, days = Array.from({ length: 7 }, (_, i) => addDays(F.week, i));
+    const gEvs = F.mode || (F.kind && F.kind !== 'wew') || (F.src && F.src !== 'google') ? [] : gcalFor(F.week, list, () => render()).filter(ge => !F.q || [ge.g.title, ge.g.location].some(v => String(v || '').toLowerCase().includes(F.q)));
     const toMin = d => d.getHours() * 60 + d.getMinutes();
     const fm = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
     const nav = h('div', { class: 'wk-nav' },
@@ -743,19 +782,35 @@ export async function renderSpotkania(main, parts = [], params) {
       h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Poprzedni tydzień', onclick: () => { F.week = addDays(F.week, -7); load(); } }, '‹'),
       h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Następny tydzień', onclick: () => { F.week = addDays(F.week, 7); load(); } }, '›'),
       h('b', {}, `${new Date(F.week + 'T12:00:00').toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' })} – ${new Date(addDays(F.week, 6) + 'T12:00:00').toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' })}`),
-      h('span', { class: 'small muted wk-hint' }, 'Przeciągnij po pustym polu, aby umówić spotkanie w tym czasie.'));
+      h('span', { class: 'small muted wk-hint' }, h('span', { class: 'wk-leg' }, h('i', { class: 'wk-leg-a' }), 'z aplikacji', h('i', { class: 'wk-leg-g' }), 'z Kalendarza Google'), 'Przeciągnij po pustym polu, aby umówić spotkanie w tym czasie.'));
     const head = h('div', { class: 'wk-h' }, h('div'), ...days.map(d => { const x = new Date(d + 'T12:00:00'); return h('div', { class: d === today() ? 'td' : '' }, DAYS[(x.getDay() + 6) % 7], h('b', {}, String(x.getDate()))); }));
     const hours = h('div', { class: 'wk-hrs' }, ...Array.from({ length: H1 - H0 }, (_, i) => h('span', { style: { top: (i * PX) + 'px' } }, i ? `${H0 + i}:00` : '')));
     const cols = days.map(d => {
       const col = h('div', { class: 'wk-col' + (d === today() ? ' td' : ''), style: { height: ((H1 - H0) * PX) + 'px' } });
       const evs = list.filter(x => !x.all_day && isoDay(new Date(x.start_at)) === d).map(x => ({ x, s: Math.max(H0 * 60, toMin(new Date(x.start_at))), e: Math.min(H1 * 60, toMin(new Date(x.end_at)) || 24 * 60) }));
+      for (const ge of gEvs) {
+        if (ge.g.allDay || isoDay(new Date(ge.g.start)) !== d) continue;
+        const s0 = toMin(new Date(ge.g.start)), e0 = isoDay(new Date(ge.g.end || ge.g.start)) !== d ? 24 * 60 : toMin(new Date(ge.g.end || ge.g.start));
+        if (e0 <= H0 * 60 || s0 >= H1 * 60) continue;
+        evs.push({ gx: ge, s: Math.max(H0 * 60, s0), e: Math.min(H1 * 60, Math.max(e0, s0 + 15)) });
+      }
       // nakładające się spotkania obok siebie
       evs.sort((a, b) => a.s - b.s).forEach((ev, i) => { const lanes = evs.slice(0, i).filter(o => o.e > ev.s); ev.lane = 0; while (lanes.some(o => o.lane === ev.lane)) ev.lane++; });
       evs.forEach(ev => { ev.n = Math.max(...evs.filter(o => o.s < ev.e && o.e > ev.s).map(o => o.lane)) + 1; });
-      for (const { x, s, e, lane, n } of evs) {
+      for (const { x, gx, s, e, lane, n } of evs) {
+        const pos = { top: ((s / 60 - H0) * PX) + 'px', height: Math.max(20, (e - s) / 60 * PX - 2) + 'px', left: `calc(${lane / n * 100}% + 2px)`, width: `calc(${100 / n}% - 4px)` };
+        if (gx) {
+          const g = gx.g, t = `${hm(g.start)}–${hm(g.end || g.start)}`;
+          col.append(h(g.link ? 'a' : 'div', { class: 'wk-ev wk-g' + (new Date(g.end || g.start) < new Date() ? ' past' : ''), href: g.link || undefined, target: g.link ? '_blank' : undefined, rel: 'noopener',
+            style: { ...pos, '--pc': colorOf(gx.who[0]) }, title: `Kalendarz Google: ${t} ${g.title}${g.location ? ' · ' + g.location : ''}`,
+            onclick: ev => ev.stopPropagation(), onpointerdown: ev => ev.stopPropagation() },
+            h('b', {}, g.title), h('span', {}, t, g.meet ? ' · Meet' : ''),
+            gcalMembers().length > 1 ? h('span', { class: 'wk-avs' }, ...gx.who.map(memberById).filter(Boolean).map(avaChip)) : null));
+          continue;
+        }
         const who = mm.get(x.id) || [];
         col.append(h('div', { class: 'wk-ev' + (x.private ? ' priv' : '') + (new Date(x.end_at) < new Date() ? ' past' : ''), role: 'button', tabindex: '0',
-          style: { top: ((s / 60 - H0) * PX) + 'px', height: Math.max(20, (e - s) / 60 * PX - 2) + 'px', left: `calc(${lane / n * 100}% + 2px)`, width: `calc(${100 / n}% - 4px)`, '--pc': colorOf(who[0]) },
+          style: { ...pos, '--pc': colorOf(who[0]) },
           title: `${hm(x.start_at)}–${hm(x.end_at)} ${x.private ? x.title || 'Spotkanie' : x.client_name || x.title}`,
           onclick: ev => { ev.stopPropagation(); openMeeting(x.id, load); }, onpointerdown: ev => ev.stopPropagation() },
           h('b', {}, x.private ? (x.title || 'Spotkanie') : (x.client_name || x.title)),
@@ -778,8 +833,11 @@ export async function renderSpotkania(main, parts = [], params) {
       return col;
     });
     const allDay = list.filter(x => x.all_day);
+    const gAll = gEvs.filter(ge => ge.g.allDay && ge.g.start <= addDays(F.week, 6) && (ge.g.end || ge.g.start) > F.week);
     put(box, h('div', { class: 'card wk' }, nav,
-      allDay.length ? h('div', { class: 'wk-all' }, h('span', { class: 'small muted' }, 'Cały dzień:'), ...allDay.map(x => h('button', { type: 'button', class: 'wk-allev', style: { '--pc': colorOf((mm.get(x.id) || [])[0]) }, onclick: () => openMeeting(x.id, load) }, x.title || 'Niedostępny', ' · ', new Date(x.start_at).toLocaleDateString('pl-PL', { day: 'numeric', month: 'numeric' })))) : null,
+      allDay.length || gAll.length ? h('div', { class: 'wk-all' }, h('span', { class: 'small muted' }, 'Cały dzień:'), ...allDay.map(x => h('button', { type: 'button', class: 'wk-allev', style: { '--pc': colorOf((mm.get(x.id) || [])[0]) }, onclick: () => openMeeting(x.id, load) }, x.title || 'Niedostępny', ' · ', new Date(x.start_at).toLocaleDateString('pl-PL', { day: 'numeric', month: 'numeric' }))),
+        ...gAll.map(ge => { const d1 = new Date(ge.g.start + 'T12:00:00'), d2 = new Date(addDays(ge.g.end || ge.g.start, -1) + 'T12:00:00'), f = x => x.toLocaleDateString('pl-PL', { day: 'numeric', month: 'numeric' });
+          return h(ge.g.link ? 'a' : 'span', { class: 'wk-allev wk-g', href: ge.g.link || undefined, target: '_blank', rel: 'noopener', style: { '--pc': colorOf(ge.who[0]) }, title: 'Kalendarz Google' }, ge.g.title, ' · ', d2 > d1 ? `${f(d1)}–${f(d2)}` : f(d1)); })) : null,
       head, h('div', { class: 'wk-b' }, hours, ...cols)));
     const b = box.querySelector('.wk-b'); if (b) b.scrollTop = Math.max(0, ((new Date().getHours() - H0 - 1) * PX));
   }

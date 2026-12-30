@@ -4570,3 +4570,13 @@ html:not(#_)[data-theme="dark"] .cb-draft{background:#1B2A4A;border-color:#5B8DE
 .hol-btn{cursor:pointer;border:0;font:inherit}
 .hol-add{width:26px;height:26px;border-radius:7px;border:1.5px dashed var(--line-2,#CBD2DC);background:transparent;color:var(--label,#64748B);font-size:15px;line-height:1;cursor:pointer}
 .hol-add:hover{border-color:#0F3B82;color:#0F3B82}
+/* Spotkania – tydzień: wydarzenia z Kalendarza Google (jaśniejsze, z obwódką w kolorze osoby) */
+html:not(#_) .wk-ev.wk-g{background:color-mix(in srgb,var(--pc,#0F3B82) 12%,#fff);color:#13223F;border:1px solid color-mix(in srgb,var(--pc,#0F3B82) 45%,#fff);border-left:3px solid var(--pc,#0F3B82);text-decoration:none;box-shadow:none}
+html:not(#_) .wk-ev.wk-g b{color:#13223F;font-weight:500}
+html:not(#_) .wk-ev.wk-g span{color:#4A5568}
+html:not(#_)[data-theme="dark"] .wk-ev.wk-g{background:color-mix(in srgb,var(--pc,#5B8DEF) 22%,#121A2E);color:#E6ECF8;border-color:color-mix(in srgb,var(--pc,#5B8DEF) 55%,#121A2E)}
+html:not(#_)[data-theme="dark"] .wk-ev.wk-g b{color:#E6ECF8}html:not(#_)[data-theme="dark"] .wk-ev.wk-g span{color:#AFBAD0}
+.wk-allev.wk-g{text-decoration:none;opacity:.85;border-style:dashed}
+.wk-leg{display:inline-flex;align-items:center;gap:6px;margin-right:14px}
+.wk-leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:6px}
+.wk-leg-a{background:#1B3B82}.wk-leg-g{background:#E8EEF9;border:1px solid #8FA6D6;border-left:3px solid #1B3B82}

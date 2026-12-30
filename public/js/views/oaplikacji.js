@@ -96,6 +96,7 @@ export const RODO = [
 // historia zmian – od pierwszej wersji (najnowsze na górze)
 const NEWS = [
   ['2.17', '30 grudnia 2026', [
+    'Spotkania – widok Tydzień pokazuje też wydarzenia z Kalendarza Google (Twoje, udostępnione i osób wybranych w filtrze); spotkania z aplikacji się nie dublują.',
     'Rozliczenia – ZUS: nowy stan kratki „Robocza w ZUS” (deklaracja zapisana w PUE, jeszcze niewysłana); „Zrobione” przy ZUS = zatwierdzona / wysłana.',
     'Notatki stałe klienta można pisać od razu w szybkim podglądzie (kliknięcie nazwy klienta w Rozliczeniach) – zapisują się same.',
     'Kadry/ZUS: kolumna „Wakacje ZUS” – w każdym miesiącu widać, kto ma wakacje składkowe (i kto wykorzystał je w innym miesiącu); „+” wpisuje wakacje od razu z tabeli. Do tego filtr „Z wakacjami składkowymi”.',

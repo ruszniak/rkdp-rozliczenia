@@ -255,13 +255,15 @@ async function syncMember(memberId: string) {
 }
 
 // ---------- wydarzenia z głównego kalendarza (na Pulpit) ----------
-async function events(memberId: string, days: number) {
+async function events(memberId: string, days: number, fromDay?: string) {
   const token = await accessToken(memberId);
-  const from = new Date(); from.setHours(0, 0, 0, 0);
+  // od dziś albo od wskazanego dnia (widok tygodnia w Spotkaniach); północ w strefie Europe/Warsaw z zapasem 2 h
+  const from = fromDay && /^\d{4}-\d{2}-\d{2}$/.test(fromDay) ? new Date(fromDay + 'T00:00:00Z') : new Date();
+  if (fromDay && /^\d{4}-\d{2}-\d{2}$/.test(fromDay)) from.setUTCHours(-2); else from.setHours(0, 0, 0, 0);
   const to = new Date(from.getTime() + Math.min(31, Math.max(1, days)) * 86400000);
   const { data: bm } = await admin.from('booking_members').select('write_calendar,busy_calendars').eq('member_id', memberId).maybeSingle();
   const calIds = [...new Set(['primary', ...(bm?.busy_calendars || []), bm?.write_calendar || 'primary'])].slice(0, 6);
-  const q = new URLSearchParams({ timeMin: from.toISOString(), timeMax: to.toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: '60', timeZone: TZ });
+  const q = new URLSearchParams({ timeMin: from.toISOString(), timeMax: to.toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: '150', timeZone: TZ });
   const lists = await Promise.all(calIds.map(async id => {
     const r = await gapi(token, 'GET', `/calendars/${encodeURIComponent(id)}/events?${q}`);
     if (!r.ok) { if (id === 'primary') throw new Error('Google: ' + (r.data?.error?.message || r.status)); return []; }
@@ -379,7 +381,7 @@ Deno.serve(async (req: Request) => {
         if (!isAdm && !sh) return json({ error: 'Brak dostępu do tego kalendarza' }, 403);
         who = String(body.member);
       }
-      return json({ items: await events(who, Number(body.days) || 7) });
+      return json({ items: await events(who, body.from ? 8 : (Number(body.days) || 7), body.from ? String(body.from) : undefined) });
     }
     if (action === 'disconnect') {
       const { data: link } = await admin.from('gcal_links').select('calendar_id').eq('member_id', memberId).maybeSingle();
