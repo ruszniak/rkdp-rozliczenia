@@ -6,6 +6,7 @@
 // Token odświeżania Google trzymany jest w Vault (funkcje gcal_store_token / gcal_token – tylko dla roli serwisowej).
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { SB_URL, admin, CLIENT_ID, REDIRECT, gConfigured, pushOk, connectCode, accessToken, rememberToken, forgetToken, authHdr } from './auth.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -13,11 +14,6 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
-const SB_URL = Deno.env.get('SUPABASE_URL')!;
-const admin = createClient(SB_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
-const CLIENT_ID = Deno.env.get('GOOGLE_CLIENT_ID') || '';
-const CLIENT_SECRET = Deno.env.get('GOOGLE_CLIENT_SECRET') || '';
-const REDIRECT = `${SB_URL}/functions/v1/gcal/callback`;
 // adres aplikacji (app_settings.app_url) – do linków w wydarzeniach i powrotu z Google
 let APP_URL = 'https://rozliczenia.rkdp.pl';
 async function loadAppUrl() { try { const { data } = await admin.from('app_settings').select('value').eq('key', 'app_url').maybeSingle(); if (data?.value) APP_URL = data.value.replace(/\/$/, ''); } catch { /* */ } }
@@ -35,34 +31,9 @@ const addDays = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:0
 const fmt = (iso: string) => iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}` : '';
 const cut = (s: string, n: number) => { const t = (s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
 async function sha(s: string) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 32); }
-async function hookSecret() { const { data } = await admin.rpc('push_get_config'); return data?.push_hook_secret || ''; }
 
-// ---------- Google: tokeny ----------
-async function exchangeCode(code: string) {
-  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ code, client_id: CLIENT_ID, client_secret: CLIENT_SECRET, redirect_uri: REDIRECT, grant_type: 'authorization_code' }) });
-  const j = await r.json();
-  if (!r.ok) throw new Error('Google nie wydał tokenu: ' + (j.error_description || j.error || r.status));
-  return j as { access_token: string; refresh_token?: string; id_token?: string; expires_in: number; scope?: string };
-}
-const tokenCache = new Map<string, { token: string; exp: number }>();
-async function accessToken(memberId: string) {
-  const c = tokenCache.get(memberId);
-  if (c && c.exp > Date.now() + 60_000) return c.token;
-  const { data: rt } = await admin.rpc('gcal_token', { p_member: memberId });
-  if (!rt) throw new Error('Brak połączenia z Google – połącz konto ponownie w profilu.');
-  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ refresh_token: rt, client_id: CLIENT_ID, client_secret: CLIENT_SECRET, grant_type: 'refresh_token' }) });
-  const j = await r.json();
-  if (!r.ok) {
-    if (j.error === 'invalid_grant') throw new Error('Połączenie z Google wygasło albo zostało cofnięte – połącz konto ponownie w profilu.');
-    throw new Error('Google: ' + (j.error_description || j.error || r.status));
-  }
-  tokenCache.set(memberId, { token: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 });
-  return j.access_token as string;
-}
 async function gapi(token: string, method: string, path: string, body?: unknown) {
-  const r = await fetch(API + path, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(API + path, { method, headers: { ...authHdr(token), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   if (r.status === 204) return { ok: true, status: 204, data: null };
   const data = await r.json().catch(() => null);
   return { ok: r.ok, status: r.status, data };
@@ -156,7 +127,7 @@ async function wanted(memberId: string): Promise<Want[]> {
 // ---------- Google Tasks („Moje zadania”) ↔ Zadania w aplikacji ----------
 const TASKS = 'https://tasks.googleapis.com/tasks/v1';
 async function tapi(token: string, method: string, path: string, body?: unknown) {
-  const r = await fetch(TASKS + path, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(10000) });
+  const r = await fetch(TASKS + path, { method, headers: { ...authHdr(token), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(10000) });
   if (r.status === 204) return { ok: true, status: 204, data: null as any };
   const data = await r.json().catch(() => null);
   return { ok: r.ok, status: r.status, data };
@@ -294,16 +265,14 @@ Deno.serve(async (req: Request) => {
       const { data: st } = await admin.from('gcal_states').select('*').eq('state', state).maybeSingle();
       if (!st || Date.now() - new Date(st.created_at).getTime() > 15 * 60_000) return page('Link wygasł', 'Spróbuj jeszcze raz z poziomu profilu w aplikacji.', false);
       await admin.from('gcal_states').delete().eq('state', state);
-      const tok = await exchangeCode(code);
-      let email: string | null = null;
-      try { email = JSON.parse(atob(tok.id_token!.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || null; } catch { /* */ }
-      await admin.from('gcal_links').upsert({ member_id: st.member_id, google_email: email, connected_at: new Date().toISOString(), last_error: null, scopes: tok.scope || null });
-      if (tok.refresh_token) await admin.rpc('gcal_store_token', { p_member: st.member_id, p_token: tok.refresh_token });
-      else {
+      const res = await connectCode(code, st.member_id);
+      const email = res.email;
+      await admin.from('gcal_links').upsert({ member_id: st.member_id, google_email: email, connected_at: new Date().toISOString(), last_error: null, scopes: res.scope || null });
+      if (!(await res.persist())) {
         const { data: old } = await admin.rpc('gcal_token', { p_member: st.member_id });
         if (!old) return page('Brak zgody na dostęp offline', 'Google nie przekazał stałego dostępu. Usuń dostęp aplikacji na stronie myaccount.google.com/permissions i połącz ponownie.', false);
       }
-      tokenCache.set(st.member_id, { token: tok.access_token, exp: Date.now() + (tok.expires_in || 3600) * 1000 });
+      rememberToken(st.member_id, res);
       try { await syncMember(st.member_id); } catch (e) { console.error(e); }
       return page('Kalendarz Google połączony', `Konto ${email || ''} jest połączone. Terminy i zadania pojawią się w kalendarzu „${CAL_NAME}”.`, true);
     }
@@ -313,9 +282,8 @@ Deno.serve(async (req: Request) => {
 
     // harmonogram bazy: wszystkie połączone konta
     if (action === 'sync_all') {
-      const given = req.headers.get('x-push-secret') || '', s = await hookSecret();
-      if (!given || !s || given !== s) return json({ error: 'Brak dostępu' }, 401);
-      if (!CLIENT_ID || !CLIENT_SECRET) return json({ configured: false });
+      if (!(await pushOk(req))) return json({ error: 'Brak dostępu' }, 401);
+      if (!gConfigured()) return json({ configured: false });
       const { data: links } = await admin.from('gcal_links').select('member_id');
       const t0 = Date.now(), res: Record<string, unknown> = {};
       for (const l of links || []) {
@@ -331,7 +299,7 @@ Deno.serve(async (req: Request) => {
     const user = createClient(SB_URL, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
     const { data: memberId } = await user.rpc('current_member_id');
     if (!memberId) return json({ error: 'Brak dostępu' }, 403);
-    const configured = !!(CLIENT_ID && CLIENT_SECRET);
+    const configured = gConfigured();
 
     if (action === 'status') {
       const { data: link } = await admin.from('gcal_links').select('google_email,calendar_id,connected_at,last_sync_at,last_error,scopes').eq('member_id', memberId).maybeSingle();
@@ -391,7 +359,7 @@ Deno.serve(async (req: Request) => {
         const { data: rt } = await admin.rpc('gcal_token', { p_member: memberId });
         if (rt) await fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(rt), { method: 'POST' });
       } catch (e) { console.error(e); }
-      tokenCache.delete(memberId);
+      forgetToken(memberId);
       await admin.rpc('gcal_forget', { p_member: memberId });
       return json({ ok: true });
     }

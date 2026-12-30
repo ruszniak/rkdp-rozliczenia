@@ -100,7 +100,12 @@ export async function renderInformacje(main) {
 
   const visible = () => pool().filter(c => !q || c.name.toLowerCase().includes(q) || String(c.email || '').toLowerCase().includes(q));
   const chosen = () => clients.filter(c => sel.has(c.id));
-  const addrCount = () => new Set(chosen().flatMap(emails)).size;
+  // dodatkowe adresy spoza bazy klientów (wpisane ręcznie albo wklejone listą) – też w UDW
+  const EM_RE = /[^\s@,;<>"'()]+@[^\s@,;<>"'()]+\.[^\s@,;<>"'()]+/g;
+  const extraIn = h('textarea', { class: 'input inf-extra', rows: 2, placeholder: 'np. jan@firma.pl, anna@biuro.pl – można wkleić listę (przecinki, średniki, nowe linie)' });
+  const extraInfo = h('span', { class: 'small muted' });
+  const extras = () => [...new Set((extraIn.value.match(EM_RE) || []).map(e => e.toLowerCase().replace(/[.]+$/, '')))];
+  const addrCount = () => new Set([...chosen().flatMap(emails), ...extras()]).size;
   const groupDesc = () => GROUPS.flatMap(([, gs]) => gs).filter(([, f]) => { const m = pool().filter(f); return m.length && m.every(c => sel.has(c.id)); }).map(([l]) => l).join(', ');
 
   function drawGroups() {
@@ -126,12 +131,15 @@ export async function renderInformacje(main) {
   function draw() {
     drawGroups(); drawList();
     const ch = chosen(), noMail = ch.filter(c => !emails(c).length).length;
-    countEl.textContent = `Wybrano klientów: ${ch.length} · adresów e-mail: ${addrCount()}${noMail ? ` · bez e-maila: ${noMail}` : ''}`;
+    const ex = extras().length;
+    extraInfo.textContent = ex ? `Rozpoznane adresy: ${ex}` : '';
+    countEl.textContent = `Wybrano klientów: ${ch.length}${ex ? ` + adresy spoza listy: ${ex}` : ''} · adresów e-mail: ${addrCount()}${noMail ? ` · bez e-maila: ${noMail}` : ''}`;
     put(sendBtn, icon('mail'), `Wyślij do ${addrCount()} ${addrCount() === 1 ? 'adresu' : 'adresów'}`);
     sendBtn.disabled = !addrCount();
   }
   const search = h('input', { class: 'input', type: 'search', placeholder: 'Szukaj klienta lub e-maila…' });
   search.addEventListener('input', () => { q = search.value.trim().toLowerCase(); drawList(); });
+  extraIn.addEventListener('input', () => { clearTimeout(extraIn._t); extraIn._t = setTimeout(draw, 250); });
   const statusSel = h('select', { class: 'select' }, ...[['aktywny', 'Aktywni'], ['zawieszony', 'Zawieszeni'], ['zakonczony', 'Współpraca zakończona'], ['wszyscy', 'Wszyscy']].map(([v, l]) => h('option', { value: v }, l)));
   statusSel.addEventListener('change', () => { status = statusSel.value; draw(); });
 
@@ -153,20 +161,21 @@ export async function renderInformacje(main) {
     const ch = chosen(), n = addrCount(), noMail = ch.filter(c => !emails(c).length);
     modal('Wysłać informację?', h('div', {},
       h('p', { style: { marginTop: 0 } }, h('b', {}, subj.value.trim())),
-      h('p', {}, `Do ${ch.length - noMail.length} klientów (${n} adresów e-mail) – w ukrytej kopii (UDW). Nadawca: RKDP | Kancelaria <kancelaria@rkdp.pl>.`),
+      h('p', {}, `Do ${ch.length - noMail.length} klientów${extras().length ? ` i ${extras().length} adresów spoza listy` : ''} (razem ${n} adresów e-mail) – w ukrytej kopii (UDW). Nadawca: RKDP | Kancelaria <kancelaria@rkdp.pl>.`),
       noMail.length ? h('p', { class: 'jpk-warn' }, `Bez adresu e-mail – nie dostaną wiadomości (${noMail.length}): ${noMail.slice(0, 8).map(c => c.name).join(', ')}${noMail.length > 8 ? '…' : ''}`) : null,
       h('p', { class: 'small muted' }, 'Wiadomość pojawi się też w rozmowie każdego klienta.')),
     close => [h('button', { class: 'btn btn-ghost', onclick: close }, 'Anuluj'), h('button', { class: 'btn btn-primary', onclick: async e => {
       e.currentTarget.disabled = true; e.currentTarget.textContent = 'Wysyłanie…';
       try {
-        const r = await call({ client_ids: ch.map(c => c.id), groups: groupDesc() || 'wybrani z listy' });
+        const ex = extras();
+        const r = await call({ client_ids: ch.map(c => c.id), extra_emails: ex, groups: [groupDesc() || (ch.length ? 'wybrani z listy' : ''), ex.length ? `+ ${ex.length} adr. spoza listy` : ''].filter(Boolean).join(' ') });
         close();
-        toast(r.failed ? `Wysłano do ${r.sent} adresów, nie udało się: ${r.failed}` : `Wysłano do ${r.sent} adresów (${r.clients} klientów)`, !!r.failed);
+        toast(r.failed ? `Wysłano do ${r.sent} adresów, nie udało się: ${r.failed}` : `Wysłano do ${r.sent} adresów (${r.clients} klientów${r.extra ? ` + ${r.extra} spoza listy` : ''})`, !!r.failed);
         loadHist();
       } catch (err) { close(); fail(err); }
     } }, 'Wyślij')]);
   }
-  const copyBcc = async () => { const a = [...new Set(chosen().flatMap(emails))]; if (!a.length) return toast('Nie wybrano adresów', true); try { await navigator.clipboard.writeText(a.join(', ')); toast(`Skopiowano ${a.length} adresów – wklej w pole UDW`); } catch { toast('Nie udało się skopiować', true); } };
+  const copyBcc = async () => { const a = [...new Set([...chosen().flatMap(emails), ...extras()])]; if (!a.length) return toast('Nie wybrano adresów', true); try { await navigator.clipboard.writeText(a.join(', ')); toast(`Skopiowano ${a.length} adresów – wklej w pole UDW`); } catch { toast('Nie udało się skopiować', true); } };
 
   async function loadHist() {
     const { data, error } = await sb.from('mail_broadcasts').select('*').order('sent_at', { ascending: false }).limit(30);
@@ -192,7 +201,8 @@ export async function renderInformacje(main) {
         h('div', { class: 'section-head' }, h('h2', {}, '1. Odbiorcy'), h('div', { class: 'row-btns' }, statusSel,
           h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => { visible().forEach(c => sel.add(c.id)); draw(); } }, 'Zaznacz widocznych'),
           h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => { sel.clear(); draw(); } }, 'Wyczyść'))),
-        groupsBox, h('div', { class: 'inf-search' }, search), list),
+        groupsBox, h('div', { class: 'inf-search' }, search), list,
+        h('label', { class: 'field inf-extra-f' }, h('span', {}, 'Inne adresy e-mail (spoza listy klientów)'), extraIn, extraInfo)),
       h('section', { class: 'card section inf-compose' },
         h('div', { class: 'section-head' }, h('h2', {}, '2. Wiadomość')),
         h('label', { class: 'field' }, h('span', {}, 'Temat'), subj),

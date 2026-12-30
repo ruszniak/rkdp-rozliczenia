@@ -4580,3 +4580,5 @@ html:not(#_)[data-theme="dark"] .wk-ev.wk-g b{color:#E6ECF8}html:not(#_)[data-th
 .wk-leg{display:inline-flex;align-items:center;gap:6px;margin-right:14px}
 .wk-leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:6px}
 .wk-leg-a{background:#1B3B82}.wk-leg-g{background:#E8EEF9;border:1px solid #8FA6D6;border-left:3px solid #1B3B82}
+.inf-extra-f{margin-top:14px;display:flex;flex-direction:column;gap:6px}
+.inf-extra{width:100%;resize:vertical;min-height:58px;font:inherit}

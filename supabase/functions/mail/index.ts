@@ -4,7 +4,7 @@
 // Wywołuje zalogowany członek zespołu z modułem Rozliczenia; klienci filtrowani uprawnieniami (RLS) tej osoby.
 //  • { action: 'status' } – czy wysyłka jest skonfigurowana
 //  • { action: 'send', kind, period, subject, body, client_ids[], mark_missing?, links?, mark_done? } – {klient}, {okres}, {link} w temacie i treści; kind 'kwoty' + mark_done: { client_id: [kody] } odhacza kratki
-//  • { action: 'broadcast', subject, body, client_ids[], groups?, test?, signature? } – jedna informacja do wielu klientów:
+//  • { action: 'broadcast', subject, body, client_ids[], extra_emails?[], groups?, test?, signature? } – jedna informacja do wielu klientów:
 //    Do: adres kancelarii, klienci w UDW (paczki po 90 adresów); test = tylko do osoby wysyłającej
 //  • { action: 'send_file', client_id, to, subject, body, attachment?: { name, type: 'application/pdf', base64 } } – jeden e-mail do klienta (z PDF, np. UPL-1, albo bez – np. link do instrukcji)
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
@@ -149,7 +149,9 @@ async function broadcast(sb: any, body: any, cfg: { sub: string; from: string },
     return json({ test: true, email: to });
   }
   const ids = Array.isArray(body.client_ids) ? [...new Set(body.client_ids.map(String))].slice(0, 1000) : [];
-  if (!ids.length) return json({ error: 'Nie wybrano klientów' }, 400);
+  // dodatkowe adresy spoza bazy klientów (np. kontrahenci, znajomi biura) – też w UDW, bez śladu w rozmowach klientów
+  const extra = Array.isArray(body.extra_emails) ? [...new Set(body.extra_emails.map((x: unknown) => String(x).trim().toLowerCase()).filter(emailOk))].slice(0, 300) as string[] : [];
+  if (!ids.length && !extra.length) return json({ error: 'Nie wybrano klientów' }, 400);
   // tylko klienci widoczni dla osoby wysyłającej (RLS)
   const clients: any[] = [];
   for (let i = 0; i < ids.length; i += 200) { const { data } = await sb.from('clients').select('id,name,email').in('id', ids.slice(i, i + 200)); clients.push(...(data || [])); }
@@ -160,6 +162,7 @@ async function broadcast(sb: any, body: any, cfg: { sub: string; from: string },
     if (!em.length) { noEmail.push(c.name); continue; }
     for (const e of em) owner.set(e, [...(owner.get(e) || []), c.id]);
   }
+  for (const e of extra) if (!owner.has(e)) owner.set(e, []);
   const all = [...owner.keys()];
   if (!all.length) return json({ error: 'Żaden z wybranych klientów nie ma adresu e-mail' }, 400);
   const { data: rec } = await admin.from('mail_broadcasts').insert({ subject, body: text0, html: richStore || null, groups, recipients: all.length, clients: clients.length - noEmail.length, status: 'wyslano', sent_by: memberId }).select('id').single();
@@ -180,7 +183,7 @@ async function broadcast(sb: any, body: any, cfg: { sub: string; from: string },
   const rows = clients.filter(c => okClients.has(c.id)).map(c => ({ client_id: c.id, kind: 'informacja', period: null, email: [...owner.entries()].filter(([, v]) => v.includes(c.id)).map(([k]) => k).join(', ').slice(0, 300), subject, body: text, sender_name: me?.full_name || null, status: 'wyslano', sent_by: memberId }));
   for (let i = 0; i < rows.length; i += 200) await admin.from('client_messages').insert(rows.slice(i, i + 200));
   if (rec) await admin.from('mail_broadcasts').update({ failed, status: failed ? (ok ? 'czesciowo' : 'blad') : 'wyslano', error: errors.join(' | ').slice(0, 500) || null }).eq('id', rec.id);
-  return json({ sent: ok, failed, clients: okClients.size, no_email: noEmail, errors });
+  return json({ sent: ok, failed, clients: okClients.size, extra: extra.length, no_email: noEmail, errors });
 }
 
 // ---------- kwoty do zapłaty: mail w szacie graficznej RKDP (logo, tabela kwot, stopka osoby wysyłającej) ----------

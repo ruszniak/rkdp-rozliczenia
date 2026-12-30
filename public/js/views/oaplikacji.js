@@ -96,6 +96,7 @@ export const RODO = [
 // historia zmian – od pierwszej wersji (najnowsze na górze)
 const NEWS = [
   ['2.17', '30 grudnia 2026', [
+    'Informacje do klientów: pole „Inne adresy e-mail (spoza listy klientów)” – można dopisać lub wkleić dowolne adresy; dostają wiadomość w UDW razem z klientami.',
     'Spotkania – widok Tydzień pokazuje też wydarzenia z Kalendarza Google (Twoje, udostępnione i osób wybranych w filtrze); spotkania z aplikacji się nie dublują.',
     'Rozliczenia – ZUS: nowy stan kratki „Robocza w ZUS” (deklaracja zapisana w PUE, jeszcze niewysłana); „Zrobione” przy ZUS = zatwierdzona / wysłana.',
     'Notatki stałe klienta można pisać od razu w szybkim podglądzie (kliknięcie nazwy klienta w Rozliczeniach) – zapisują się same.',
