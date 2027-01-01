@@ -4,7 +4,7 @@ import { businessDay } from '../dict.js';
 export const FIRM = {
   name: 'M2 TAX Doradcy Podatkowi Otręba Ruszniak spółka partnerska',
   short: 'M2 TAX Doradcy Podatkowi',
-  address: 'ul. Zwycięska 3, 53-033 Wrocław',
+  address: 'ul. Beaty Artemskiej 11/44, 52-234 Wrocław',
   nip: '8993058189',
   krs: '0001238577',
   email: 'kancelaria@m2tax.pl',
@@ -14,8 +14,8 @@ export const FIRM = {
   court: 'Sąd Rejonowy dla Wrocławia-Fabrycznej we Wrocławiu, VI Wydział Gospodarczy KRS',
   city: 'Wrocław',
   abbr: 'M2 TAX',
-  office: 'ul. Zwycięska 3, 53-033 Wrocław',
-  seat: 'z siedzibą we Wrocławiu, ul. Zwycięska 3, 53-033 Wrocław',
+  office: 'ul. Beaty Artemskiej 11/44, 52-234 Wrocław',
+  seat: 'z siedzibą we Wrocławiu, ul. Beaty Artemskiej 11/44, 52-234 Wrocław',
   extra: '',
 };
 // RKDP – ta sama struktura danych, gdy sprawa / zlecenie / umowa należy do RKDP

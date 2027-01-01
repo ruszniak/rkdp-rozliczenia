@@ -189,7 +189,7 @@
     });
     if (d.firm === 'm2') {   // M2 TAX: dane kontaktowe kancelarii
       document.getElementById('contact').innerHTML = 'Zadzwoń: <a href="tel:+48883643565">883 643 565</a> · napisz: <a href="mailto:kancelaria@m2tax.pl">kancelaria@m2tax.pl</a>.';
-      document.getElementById('foot').innerHTML = 'M2 TAX Doradcy Podatkowi Otręba Ruszniak spółka partnerska · ul. Zwycięska 3, 53-033 Wrocław<br>NIP 8993058189 · KRS 0001238577 · tel. 883 643 565 · kancelaria@m2tax.pl';
+      document.getElementById('foot').innerHTML = 'M2 TAX Doradcy Podatkowi Otręba Ruszniak spółka partnerska · ul. Beaty Artemskiej 11/44, 52-234 Wrocław<br>NIP 8993058189 · KRS 0001238577 · tel. 883 643 565 · kancelaria@m2tax.pl';
     }
     var steps = box.querySelectorAll('.steps li');
     var step = function (n) { steps.forEach(function (li, i) { li.className = i < n ? 'ok' : i === n ? 'on' : ''; }); };

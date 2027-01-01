@@ -69,13 +69,13 @@ function cleanPoints(list: unknown) {
   }).filter(Boolean);
   return out.length ? out : null;
 }
-const m2Sig = (me: any) => ({ sigHtml: '', text: ['', 'Pozdrawiam serdecznie,', me?.full_name || '', 'M2 TAX Doradcy Podatkowi Otręba Ruszniak spółka partnerska', 'ul. Zwycięska 3, 53-033 Wrocław', 'kancelaria@m2tax.pl · tel. 883 643 565 · www.m2tax.pl'].filter(Boolean).join('\n') });
+const m2Sig = (me: any) => ({ sigHtml: '', text: ['', 'Pozdrawiam serdecznie,', me?.full_name || '', 'M2 TAX Doradcy Podatkowi Otręba Ruszniak spółka partnerska', 'ul. Beaty Artemskiej 11/44, 52-234 Wrocław', 'kancelaria@m2tax.pl · tel. 883 643 565 · www.m2tax.pl'].filter(Boolean).join('\n') });
 
 // ---------- e-mail z aplikacji: logo kancelarii, treść, przycisk, stopka rdp.app (bez osobistej stopki) ----------
 const APP_FROM: Record<string, string> = { rkdp: 'RKDP | Kancelaria', m2: 'rdp.app · M2 TAX' };
 const FIRM_FOOT: Record<string, string> = {
   rkdp: 'RKDP spółka doradztwa podatkowego sp. z o.o. · ul. Czereśniowa 28d, 55-010 Ozorzyce · kancelaria: ul. Beaty Artemskiej 11/44, 52-234 Wrocław · tel. 883 643 565 · kancelaria@rkdp.pl · rkdp.pl',
-  m2: 'M2 TAX Doradcy Podatkowi Otręba Ruszniak spółka partnerska · ul. Zwycięska 3, 53-033 Wrocław · tel. 883 643 565 · kancelaria@m2tax.pl · m2tax.pl',
+  m2: 'M2 TAX Doradcy Podatkowi Otręba Ruszniak spółka partnerska · ul. Beaty Artemskiej 11/44, 52-234 Wrocław · tel. 883 643 565 · kancelaria@m2tax.pl · m2tax.pl',
 };
 const APP_LINE = 'Wiadomość wysłana z rdp.app (app.ruszniak.io) by @RKDP (rkdp.pl)';
 type AppMail = { firm: string; kicker?: string; title: string; text: string; button?: { url: string; label: string } | null; attachment?: string | null; download?: { name: string; url: string; until: string } | null };
